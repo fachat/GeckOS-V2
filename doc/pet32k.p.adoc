@@ -155,16 +155,19 @@ Here is a comparison of the real machine, VICE (3.4+) and what GeckOS uses.
 
 [options="header",frame="top"]
 |====
-|GeckOS         | PET (Graphics kbd) | VICE (-model 4032) | PET (business kbd) | VICE (-model 8032)
-|Ctrl           | Left Shift         | Left Shift 	  | Repeat	       | Right Ctrl
+|GeckOS         | PET32k (Graphics kbd) | VICE (-model 4032) | CBM8x96 (business kbd) | VICE (-model 8032)
+|Ctrl           | Both Shift         | Both Shift 	  | Repeat	       | Right Ctrl
 |Tab            | Rvs/Off            | Tab                | Tab                | Tab
 |Console switch | (single) Shift + Rvs/Off | (single) Right Shift + Tab | Shift + Tab       | Shift + Tab
 |Console mode   | (both) Shift + Rvs/Off | (both) Shift + Tab | Repeat + Tab      | Right Ctrl + Tab
 |Logoff         | n/a | n/a | Shift + Repeat + Tab | Shift + Right Ctrl + Tab
 |\|             | (both) Shift + y     | (both) Shift + y     | Repeat + y         | Right Ctrl + y
+|Suspend        | (both) Shift + z     | (both) Shift + z     | Repeat + z         | Right Ctrl + z
 |====
 
 NOTE: due to the missing extra control keys (or alternatives for them), the PET graphics keyboard uses both shift key as *Ctrl* and you cannot use *Ctrl* and *Shift* in combination.
+
+NOTE: due to an unclarified keyboard mapping situation in VICE, the Suspend key is not available on the graphics keyboard.
 
 == SEE ALSO
 link:kernel/DEVCMD.2.adoc[DEVCMD(2)], 

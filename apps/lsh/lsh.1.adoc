@@ -47,6 +47,12 @@ The shell has a number of built-in commands:
 	Execute the contents of the given file
 *lsenv*::
 	Print the list of environment variables
+*jobs*::
+	Print the list of background jobs (suspended and/or running)
+*fg*::
+	put background job into foreground
+*bg*::
+	activate a suspended background job (to run in background)
 *help*::
 	Print a short description
 

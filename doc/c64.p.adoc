@@ -212,6 +212,7 @@ Here is a comparison of the real machine, VICE and what GeckOS uses.
 |Console mode | Shift + C= | Left Ctrl + Tab 
 |Logoff  | Shift + Ctrl + C= | Shift + Left Ctrl + Tab 
 |\| | Pound | \| 
+|Suspend | Ctrl + Z | Left Ctrl + Z
 |====
 
 === SER

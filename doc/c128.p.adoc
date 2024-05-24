@@ -9,7 +9,8 @@ GeckOS C128 Notes
 The Commodore 128 (C128) has two banks of 64k memory. 
 
 The C128 port is based in parts on the C64 port (mostly devices), and the CS/A port due to the ability to 
-handle multiple environments.
+handle multiple environments. So, for other details like key mappings, see the 
+link:c64.p.adoc[C64 port] documentation.
 
 == Quickstart
 
@@ -89,8 +90,8 @@ PET 8x96. load "loader" into BASIC memory and start it (probably edit
 it for the right load device number). This boots OS/A65. 
 
 == SEE ALSO
-link:c64.p.adoc[PET32K(P)]
-link:csa65.p.adoc[PET32K(P)]
+link:c64.p.adoc[C64(P)]
+link:csa65.p.adoc[CS/A65(P)]
 
 == AUTHOR
 Written by André Fachat

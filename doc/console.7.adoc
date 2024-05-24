@@ -19,6 +19,14 @@ The modes can be switched with a specific input key combination.
 
 These are common functions for the keyboard input of the console.
 
+=== Suspend key
+
+The kernel has the ability to send *SUSPEND* signals from a stream, so a console device allows to do this
+using the Suspend key.
+
+The Suspend key is typically implemented as *Ctrl-Z*. The actual implementation can depend on the port
+and the respective keyboard capabilities. See the port's documentation for the actual key.
+
 === Switch key
 
 The console defines a so-called *switch key* that is used for various console functions, together with *shift*, *ctrl*, or *shift+ctrl*:
