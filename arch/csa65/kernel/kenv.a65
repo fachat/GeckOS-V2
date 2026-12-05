@@ -614,7 +614,11 @@ error	rts
 &&sbrk	.(
 	jsr memsys
 	bcc read
-	clc
+	cmp #TE_MMU_LEN*16+1	; more than the blocks an environment can map:
+	bcc sbok		; refuse (C=1), else a block number is written
+	sec			; behind the end of the MMU table (over TE_RAMLEN)
+	jmp memtask
+sbok	clc
 	adc #15
 	lsr
 	lsr
