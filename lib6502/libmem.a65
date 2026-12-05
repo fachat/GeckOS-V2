@@ -172,7 +172,7 @@ next
 foundx	jmp found
 
 end	; no block found. p1 points to last valid one, used or not
-	ldy LM_FL
+	ldy #LM_FL
 	lda (p1),y
 	bne endisused
 	; here the final block is not used, we just need to compute
@@ -182,8 +182,7 @@ end	; no block found. p1 points to last valid one, used or not
 	adc p1		; plus base for buffer (p1)
 	sta p3		; store in p3
 	lda p2+1
-	clc
-	adc p1+1
+	adc p1+1		; carry from the low byte addition above
 	sta p3+1
 	bcs failx	; overflow
 	lda p3		; p3 += struct size
