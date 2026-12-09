@@ -614,17 +614,18 @@ error	rts
 &&sbrk	.(
 	jsr memsys
 	bcc read
-	cmp #TE_MMU_LEN*16+1	; more than the blocks an environment can map:
-	bcc sbok		; refuse (C=1), else a block number is written
-	sec			; behind the end of the MMU table (over TE_RAMLEN)
-	jmp memtask
-sbok	clc
+
+	clc			; compute required 4k pages from input
 	adc #15
 	lsr
 	lsr
 	lsr
 	lsr
-	ldx actEnv
+
+	cmp #TE_MMU_LEN		; are we larger than possible?
+	bcs err			; if so, refuse
+
+	ldx actEnv		; compare with current value
 	sec
 	sbc envTab + TE_RAMLEN,x
 	sta gdiv
@@ -667,7 +668,7 @@ read	ldx actEnv
 	asl
 	asl
 	clc
-	jmp memtask
+err	jmp memtask
 	.)
 
 	.)
