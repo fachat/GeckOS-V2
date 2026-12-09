@@ -577,13 +577,12 @@ nosig	  ldx threadTab + TH_TASK,y
 	  cmp #TTS_PAUSE
 	  bne nopause
 	  ; countPaused is only tested for zero/non-zero below, so
-	  ; saturate instead of wrapping: an idle system (all tasks
-	  ; paused) wraps the counter to 0 after 256 scheduler passes,
-	  ; which is mistaken for "no paused tasks" and triggers a
-	  ; spurious HE_TASK reset
-	  inc countPaused
-	  bne cpok
-	  dec countPaused
+	  ; set it by rotating the carry into it (which is set
+	  ; on a BEQ condition after CMP)
+	  ; Note that this is not idempotent, but does not wrap
+	  ; either, avoiding any spurious HE_TASK resets due
+	  ; to wrap-around to zero
+	  ror countPaused
 cpok
 	  ; check if task is allowed to run
 nopause	  cmp #TTS_RUN
