@@ -615,8 +615,9 @@ error	rts
 	jsr memsys
 	bcc read
 
-	clc			; compute required 4k pages from input
-	adc #15
+	;clc			; compute required 4k pages from input
+	; carry is set, so only add 14 instead of 15
+	adc #14
 	lsr
 	lsr
 	lsr
