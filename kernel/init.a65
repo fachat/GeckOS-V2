@@ -508,6 +508,13 @@ taski
 	bcs timer
 	; actual IRQ
 	jsr irqdev
+#ifdef SAVEMEM
+	; undo SAVEMEM() as the timer path does below, otherwise every
+	; device interrupt of a task leaks its bytes on the system stack
+	  KERNELIRQ()
+	  bne endirq
+	  RESTOREMEM()
+#endif
 	jmp endirq	; directly back into program
 
 timer	; timer could be interrupted?
