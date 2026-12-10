@@ -1,0 +1,26 @@
+#include "include/kdefs.i65"
+
+memsys = $fff0
+memtask = $fff1
+sendsig = $fff3
+actTask = $40
+
+	jmp inibuf
+	jmp inichan
+	jmp getchan
+	jmp frechan
+	jmp cput
+	jmp cget
+	jmp chancmd
+	.word ngbuf_pool
+	.word chans
+	.word fixture_nchan
+	.word fixture_nbuf
+	.word fixture_size
+
+#include "kernel/buffers.a65"
+#include "kernel/channels.a65"
+
+fixture_nchan = NGCHAN_NUM
+fixture_nbuf = NGBUF_NUM
+fixture_size = NGBUF_SIZE
