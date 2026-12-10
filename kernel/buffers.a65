@@ -18,7 +18,7 @@
 #define NGBUF_SIZE 64
 #endif
 
-	.assert NGBUF_NUM > 0 && NGBUF_NUM < 257, "NGBUF_NUM must be 1..256"
+	.assert NGBUF_NUM > 0 && NGBUF_NUM < 128, "NGBUF_NUM must be 1..127"
 	.assert NGBUF_SIZE > 0 && NGBUF_SIZE * NGBUF_NUM < 65536, "invalid buffer pool size"
 
 	.bss
@@ -30,12 +30,11 @@ ngbuf_pool	.dsb NGBUF_NUM * NGBUF_SIZE
 &inibuf .(
 	php
 	sei
-	ldx #0
+	ldx #NGBUF_NUM-1
 	lda #0
 loop	sta ngbuf_used,x
-	inx
-	cpx #<NGBUF_NUM
-	bne loop
+	dex
+	bpl loop
 	plp
 	clc
 	rts
@@ -44,12 +43,11 @@ loop	sta ngbuf_used,x
 &&getbuf .(
 	php
 	sei
-	ldx #0
+	ldx #NGBUF_NUM-1
 loop	lda ngbuf_used,x
 	beq found
-	inx
-	cpx #<NGBUF_NUM
-	bne loop
+	dex
+	bpl loop
 	plp
 	lda #E_NOMEM
 	sec
@@ -64,10 +62,8 @@ found	lda #1
 &&frebuf .(
 	php
 	sei
-#if NGBUF_NUM < 256
 	cpx #NGBUF_NUM
 	bcs invalid
-#endif
 	lda ngbuf_used,x
 	beq invalid
 	lda #0
@@ -82,10 +78,8 @@ invalid	plp
 	.)
 
 &&bufaddr .(
-#if NGBUF_NUM < 256
 	cpx #NGBUF_NUM
 	bcs invalid
-#endif
 	php
 	sei
 	lda #<ngbuf_pool
@@ -109,9 +103,7 @@ done	ldy ngbuf_addr+1
 	plp
 	clc
 	rts
-#if NGBUF_NUM < 256
 invalid	lda #E_ILLPAR
 	sec
 	rts
-#endif
 	.)

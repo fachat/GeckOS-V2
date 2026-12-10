@@ -20,7 +20,7 @@ single.o65: fixture.a65 ../../../kernel/buffers.a65 ../../../include/kdefs.i65
 	$(XA) -I../../.. -R -bt 8192 -bz 128 -bd 768 -bb 16384 -DNGBUF_NUM=1 -DNGBUF_SIZE=1 -o $@ fixture.a65
 
 maximum.o65: fixture.a65 ../../../kernel/buffers.a65 ../../../include/kdefs.i65
-	$(XA) -I../../.. -R -bt 8192 -bz 128 -bd 768 -bb 16384 -DNGBUF_NUM=256 -DNGBUF_SIZE=1 -o $@ fixture.a65
+	$(XA) -I../../.. -R -bt 8192 -bz 128 -bd 768 -bb 16384 -DNGBUF_NUM=127 -DNGBUF_SIZE=1 -o $@ fixture.a65
 
 %.bin: %.o65
 	$(RELOC65) -xt -o $@ $<
@@ -33,7 +33,13 @@ test: all
 	./test_buffers small.bin 3 17
 	./test_buffers wide.bin 5 300
 	./test_buffers single.bin 1 1
-	./test_buffers maximum.bin 256 1
+	./test_buffers maximum.bin 127 1
+	@set -e; trap 'rm -f invalid.o65 invalid.log' EXIT; \
+		if $(XA) -I../../.. -R -bt 8192 -bz 128 -bd 768 -bb 16384 \
+			-DNGBUF_NUM=128 -DNGBUF_SIZE=1 -o invalid.o65 fixture.a65 >invalid.log 2>&1; then \
+			echo "NGBUF_NUM=128 unexpectedly accepted"; exit 1; \
+		fi; \
+		grep -q 'NGBUF_NUM must be 1..127' invalid.log || { cat invalid.log; exit 1; }
 
 clean:
 	rm -f test_buffers default.bin small.bin wide.bin single.bin maximum.bin \

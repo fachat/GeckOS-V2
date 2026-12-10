@@ -59,6 +59,7 @@ static int exercise(int count, int size)
 		int addr, j;
 		CHECK(call(GET, 0) && !(cpu.p & C6502_C));
 		ids[i] = cpu.x;
+		CHECK(ids[i] == count - 1 - i);
 		valid[cpu.x] = 1;
 		for (j = 0; j < i; j++) CHECK(ids[i] != ids[j]);
 		CHECK(call(ADDR, ids[i]) && !(cpu.p & C6502_C) && cpu.x == ids[i]);
@@ -74,6 +75,12 @@ static int exercise(int count, int size)
 	for (i = 0; i < 256; i++)
 		if (!valid[i]) { invalid = i; break; }
 	CHECK(call(GET, 0) && (cpu.p & C6502_C) && cpu.a == NOMEM);
+	if (count > 1) {
+		CHECK(call(FREE, ids[0]) && !(cpu.p & C6502_C));
+		CHECK(call(FREE, ids[count - 1]) && !(cpu.p & C6502_C));
+		CHECK(call(GET, 0) && !(cpu.p & C6502_C) && cpu.x == ids[0]);
+		CHECK(call(GET, 0) && !(cpu.p & C6502_C) && cpu.x == ids[count - 1]);
+	}
 	for (i = 0; i < count; i++) {
 		int j, addr;
 		CHECK(call(ADDR, ids[i]) && !(cpu.p & C6502_C));

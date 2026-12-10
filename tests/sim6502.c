@@ -143,6 +143,7 @@ int sim6502_step(Sim6502 *c)
 	case 0xb0: BRANCH(c->p & C6502_C); break;
 	case 0xf0: BRANCH(c->p & C6502_Z); break;
 	case 0xd0: BRANCH(!(c->p & C6502_Z)); break;
+	case 0x10: BRANCH(!(c->p & C6502_N)); break;
 	case 0x30: BRANCH(c->p & C6502_N); break;
 	case 0x4c: c->pc = ABS; break;
 	case 0x20: a = ABS; v = (c->pc - 1) >> 8; push(c, v);

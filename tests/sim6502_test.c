@@ -69,6 +69,13 @@ int main(void)
 		CHECK(!sim6502_step(&c) && c.a == 1);
 	}
 
+	/* BPL branches on a clear negative flag, including backwards offsets. */
+	memset(&c, 0, sizeof c);
+	c.pc = 0x200; c.p = C6502_U;
+	c.mem[0x200] = 0x10; c.mem[0x201] = 0xfe;
+	CHECK(!sim6502_step(&c) && c.pc == 0x200);
+	c.p |= C6502_N;
+	CHECK(!sim6502_step(&c) && c.pc == 0x202);
 	c.mem[c.pc] = 0x02;
 	CHECK(sim6502_step(&c) == 3);
 	puts("sim6502 self-test passed");
