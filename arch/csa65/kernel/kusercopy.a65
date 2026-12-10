@@ -8,12 +8,12 @@
  * See kernel/usercopy.a65 for the API.
  */
 
-	.data
-cpenv	.byt 0		; env offset into envTab
-cpblk	.byt 0		; user block currently mapped
-cpcnt	.byt 0
-cptask	.byt 0
-cperr	.byt 0
+	.bss
+cpenv	.dsb 1		; env offset into envTab
+cpblk	.dsb 1		; user block currently mapped
+cpcnt	.dsb 1
+cptask	.dsb 1
+cperr	.dsb 1
 	.text
 
 /* Restore page 1 to the active environment's normal mapping. */
