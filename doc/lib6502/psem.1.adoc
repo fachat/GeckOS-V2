@@ -1,0 +1,38 @@
+= psem(1)
+:doctype: manpage
+
+== NAME
+psem - acquire a semaphore
+
+== SYNOPSIS
+Input::
+	* X - semaphore number
+	* C=0 - do not block; C=1 - wait until acquired
+Call::
+	jsr psem
+Output::
+	* C=0 - semaphore acquired
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Locks the specified semaphore. If blocking is enabled, waits until the semaphore can be acquired.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOSEM::
+	invalid semaphore number
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:vsem.1.adoc[vsem(1)],
+link:semget.1.adoc[semget(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

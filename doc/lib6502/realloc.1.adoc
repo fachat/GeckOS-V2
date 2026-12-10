@@ -1,0 +1,37 @@
+= realloc(1)
+:doctype: manpage
+
+== NAME
+realloc - resize an allocated memory block
+
+== SYNOPSIS
+Input::
+	* A/Y - address of the block
+	* X - zero-page address containing the new 2-byte length
+Call::
+	jsr realloc
+Output::
+	* C=0 - block resized
+	* C=1 - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Changes the length of an allocated memory block. The new length is read from the two bytes at the zero-page address supplied in X.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_ILLADDR::
+	invalid block address
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:malloc.1.adoc[malloc(1)],
+link:mfree.1.adoc[mfree(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

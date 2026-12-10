@@ -1,0 +1,47 @@
+= accept(1)
+:doctype: manpage
+
+== NAME
+accept - accept a pending network connection
+
+== SYNOPSIS
+Input::
+	* A/Y - address of a buffer; its first byte is its total length, including that byte
+	* X - listen-port handle
+	* C=0 - do not block; C=1 - block until a connection is available
+Call::
+	jsr accept
+Output::
+	* C=0
+		** X - bidirectional file number for the connection
+		** Buffer - remote address, with its length in the first byte
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Accepts the first queued connection for a listen-port handle. For IPv4 TCP/UDP, the buffer must have room for the four-byte address and two-byte port, in addition to the length byte. The returned address length should match the protocol used when the port was opened.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	accept is not implemented
+E_ADDRLEN::
+	buffer is too small for the address
+E_NOMEM::
+	not enough memory
+E_TRYAGAIN::
+	no connection is available for a non-blocking call
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:listen.1.adoc[listen(1)],
+link:connect.1.adoc[connect(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

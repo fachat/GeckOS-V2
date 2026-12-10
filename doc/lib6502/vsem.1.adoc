@@ -1,0 +1,27 @@
+= vsem(1)
+:doctype: manpage
+
+== NAME
+vsem - release a semaphore lock
+
+== SYNOPSIS
+Input::
+	* X - semaphore number
+Call::
+	jsr vsem
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Releases the lock on the specified semaphore, allowing another thread to acquire it.
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:psem.1.adoc[psem(1)],
+link:semget.1.adoc[semget(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

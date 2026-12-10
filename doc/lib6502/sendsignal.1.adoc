@@ -1,0 +1,40 @@
+= sendsignal(1)
+:doctype: manpage
+
+== NAME
+sendsignal - send a signal to another process
+
+== SYNOPSIS
+Input::
+	* A/Y - process ID of the receiving process
+	* X - signal number
+Call::
+	jsr sendsignal
+Output::
+	* C=0 - signal sent
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Sends a signal to another process. A signal invokes the handler installed for that signal in the receiving process. SIG_CHLD is reserved for notification of child-process termination and cannot be sent.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_ILLPID::
+	invalid process ID
+E_ILLSIG::
+	invalid signal number
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:signal.1.adoc[signal(1)],
+link:getpid.1.adoc[getpid(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

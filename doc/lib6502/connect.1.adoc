@@ -1,0 +1,46 @@
+= connect(1)
+:doctype: manpage
+
+== NAME
+connect - open a network connection
+
+== SYNOPSIS
+Input::
+	* A/Y - address of a network address: a length byte, a 4-byte IPv4 address, and for TCP/UDP a 2-byte port
+	* X - protocol (for example, IPV4_TCP or IPV4_UDP)
+Call::
+	jsr connect
+Output::
+	* C=0
+		** X - non-seekable, bidirectional file number
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Opens a network connection. The returned file number is used to read from and write to the connection like other lib6502 streams.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	network connections are not implemented
+E_PROT::
+	unsupported protocol
+E_NOROUTE::
+	no route to the destination
+E_NOPERM::
+	operation not permitted
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:listen.1.adoc[listen(1)],
+link:accept.1.adoc[accept(1)],
+link:fclose.1.adoc[fclose(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

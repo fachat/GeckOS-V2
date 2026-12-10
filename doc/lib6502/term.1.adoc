@@ -1,0 +1,27 @@
+= term(1)
+:doctype: manpage
+
+== NAME
+term - terminate the current thread
+
+== SYNOPSIS
+Input::
+	* A - return code
+Call::
+	jsr term
+
+NOTE: does not return
+
+== DESCRIPTION
+Terminates the current thread with the supplied return code. The process memory and other resources are released only after all threads in the environment have terminated.
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:kill.1.adoc[kill(1)],
+link:forkthread.1.adoc[forkthread(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

@@ -1,0 +1,39 @@
+= signal(1)
+:doctype: manpage
+
+== NAME
+signal - install a signal handler
+
+== SYNOPSIS
+Input::
+	* X - signal number
+	* A/Y - address of the handler; NULL removes the handler
+Call::
+	jsr signal
+Output::
+	* C=0 - handler installed or removed
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Installs a handler for a signal, or removes the handler if the address is NULL. Supported signals are SIG_USR1 through SIG_USR4 and SIG_CHLD. A handler receives the signal mask in AC. For SIG_CHLD, XR/YR contain the PID of a child that exited and AC contains its return code. SIG_CHLD can be received but not sent.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	signals are not implemented
+E_ILLSIG::
+	invalid signal number
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:sendsignal.1.adoc[sendsignal(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

@@ -1,0 +1,39 @@
+= fgetattr(1)
+:doctype: manpage
+
+== NAME
+fgetattr - retrieve file attributes
+
+== SYNOPSIS
+Input::
+	* A/Y - address of a directory-entry structure, including the filename
+Call::
+	jsr fgetattr
+Output::
+	* C=0 - call completed
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Attempts to fill in attributes that are not marked valid in the directory-entry structure, such as file permissions or length. The filename must include the device and path. Not all attributes are supported by every filesystem; check the structure's valid bits after the call.
+
+The structure layout and valid-bit definitions are described by link:freaddir.1.adoc[freaddir(1)].
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	attribute retrieval is not implemented
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:freaddir.1.adoc[freaddir(1)],
+link:fsetattr.1.adoc[fsetattr(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

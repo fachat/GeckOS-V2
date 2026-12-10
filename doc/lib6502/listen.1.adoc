@@ -1,0 +1,61 @@
+= listen(1)
+:doctype: manpage
+
+== NAME
+listen - open or close a network listening port
+
+== SYNOPSIS
+Open a port::
+	* A/Y - address of a port structure: a length byte followed by a 2-byte port number for TCP/UDP
+	* X - protocol
+	* C=0
+Call::
+	jsr listen
+Output::
+	* C=0
+		** X - listen-port handle
+	* C=1
+		** A - error code
+
+Close a port::
+	* X - listen-port handle
+	* C=1
+Call::
+	jsr listen
+Output::
+	* C=0 - port closed
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+With C clear on entry, opens a port for incoming connections and returns a handle. The network layer may queue connections until they are retrieved with link:accept.1.adoc[accept(1)]. With C set on entry, closes the listen-port handle.
+
+== RETURN CODES
+When opening a port:
+
+E_NOTIMP::
+	listening is not implemented
+E_PROT::
+	unsupported protocol
+E_PORTINUSE::
+	port is already in use
+
+When closing a port:
+
+E_NOTIMP::
+	listening is not implemented
+E_NOPORT::
+	invalid listen-port handle
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:connect.1.adoc[connect(1)],
+link:accept.1.adoc[accept(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

@@ -1,0 +1,37 @@
+= mfree(1)
+:doctype: manpage
+
+== NAME
+mfree - release an allocated memory block
+
+== SYNOPSIS
+Input::
+	* A/Y - address of the block to release
+Call::
+	jsr mfree
+Output::
+	* C=0 - block released
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Releases a memory block previously allocated by the library. Blocks are also freed automatically when the process terminates.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_ILLADDR::
+	invalid block address
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:malloc.1.adoc[malloc(1)],
+link:realloc.1.adoc[realloc(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues
