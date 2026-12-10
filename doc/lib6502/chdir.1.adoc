@@ -1,0 +1,39 @@
+= chdir(1)
+:doctype: manpage
+
+== NAME
+chdir - change the current directory
+
+== SYNOPSIS
+Input::
+	* A/Y - address of the new path, relative to the current path
+Call::
+	jsr chdir
+Output::
+	* C=0 - path changed
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Changes the path maintained by the library and used for file-system operations. The path may be relative to the current path. A path component of "." denotes the current directory and ".." its parent.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_ILLDRIVE::
+	invalid drive
+E_ILLPATH::
+	invalid path
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:cwd.1.adoc[cwd(1)],
+link:fopendir.1.adoc[fopendir(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

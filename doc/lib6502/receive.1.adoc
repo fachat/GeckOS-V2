@@ -1,0 +1,42 @@
+= receive(1)
+:doctype: manpage
+
+== NAME
+receive - receive a message from another process
+
+== SYNOPSIS
+Input::
+	* A/Y - address of three words: sender PID, buffer address, buffer length
+	* X=0 - accept any sender; X=1 - first word specifies the sender PID
+	* C=0 - do not block; C=1 - wait until a message arrives
+Call::
+	jsr receive
+Output::
+	* C=0 - message received; structure contains sender PID, data address, and received length
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Receives a message into the supplied buffer. On success, the structure is updated with the sender PID, data address, and length received. If the buffer is too short, the required length is returned and E_NOMEM is reported.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	message passing is not implemented
+E_ILLPID::
+	invalid sender process ID
+E_NOMEM::
+	buffer is too small or memory is unavailable
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:send.1.adoc[send(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

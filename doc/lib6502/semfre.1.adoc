@@ -1,0 +1,41 @@
+= semfre(1)
+:doctype: manpage
+
+== NAME
+semfre - release an allocated semaphore
+
+== SYNOPSIS
+Input::
+	* X - semaphore number
+Call::
+	jsr semfre
+Output::
+	* C=0 - semaphore released
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Releases a semaphore. If a process is waiting for it, the call fails with E_INUSE.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	semaphores are not implemented
+E_NOSEM::
+	invalid semaphore number
+E_INUSE::
+	a process is waiting for the semaphore
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:semget.1.adoc[semget(1)],
+link:semgetnamed.1.adoc[semgetnamed(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

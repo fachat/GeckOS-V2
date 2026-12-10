@@ -1,0 +1,27 @@
+= getpid(1)
+:doctype: manpage
+
+== NAME
+getpid - get the current process ID
+
+== SYNOPSIS
+Call::
+	jsr getpid
+Output::
+	* X/Y - current process ID
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Returns the process ID of the calling process.
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:forkto.1.adoc[forkto(1)],
+link:kill.1.adoc[kill(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

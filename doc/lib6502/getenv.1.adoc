@@ -1,0 +1,29 @@
+= getenv(1)
+:doctype: manpage
+
+== NAME
+getenv - get an environment variable
+
+== SYNOPSIS
+Input::
+	* A/Y - address of a null-terminated variable name
+Call::
+	jsr getenv
+Output::
+	* A/Y - address of the value, or NULL if the variable is unset
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Looks up a variable in the current process environment. Environment strings are null-terminated ASCII. A returned value points into library-managed storage.
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:putenv.1.adoc[putenv(1)],
+link:getenvp.1.adoc[getenvp(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

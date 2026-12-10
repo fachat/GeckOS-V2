@@ -1,0 +1,39 @@
+= putenv(1)
+:doctype: manpage
+
+== NAME
+putenv - add, change, or unset an environment variable
+
+== SYNOPSIS
+Input::
+	* A/Y - address of a null-terminated "name=value" string
+Call::
+	jsr putenv
+Output::
+	* C=0 - environment updated
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Adds or changes an environment variable. An empty value unsets the variable; getenv then returns NULL or a pointer to an empty string.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOMEM::
+	not enough memory
+E_NOTIMP::
+	environment updates are not implemented
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:getenv.1.adoc[getenv(1)],
+link:getenvp.1.adoc[getenvp(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

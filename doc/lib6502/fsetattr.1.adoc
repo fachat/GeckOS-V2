@@ -1,0 +1,39 @@
+= fsetattr(1)
+:doctype: manpage
+
+== NAME
+fsetattr - set file attributes
+
+== SYNOPSIS
+Input::
+	* A/Y - address of a directory-entry structure, including the filename
+Call::
+	jsr fsetattr
+Output::
+	* C=0 - call completed
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Attempts to set the file attributes marked valid in the directory-entry structure. The call clears valid bits for attributes it successfully sets. The filename must include the device and path. The operation may not be supported by the filesystem.
+
+The structure layout and valid-bit definitions are described by link:freaddir.1.adoc[freaddir(1)].
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	attribute setting is not implemented
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:freaddir.1.adoc[freaddir(1)],
+link:fgetattr.1.adoc[fgetattr(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

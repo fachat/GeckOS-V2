@@ -1,0 +1,38 @@
+= forkthread(1)
+:doctype: manpage
+
+== NAME
+forkthread - start a thread in the current process
+
+== SYNOPSIS
+Input::
+	* A/Y - execution address for the new thread
+Call::
+	jsr forkthread
+Output::
+	* C=0
+		** XR - new thread number
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Creates a thread in the calling process's memory environment. The thread starts at the given address with an empty stack and must call link:term.1.adoc[term(1)] to terminate.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	thread creation is not implemented
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:term.1.adoc[term(1)],
+link:forkto.1.adoc[forkto(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

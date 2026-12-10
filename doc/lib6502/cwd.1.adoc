@@ -1,0 +1,39 @@
+= cwd(1)
+:doctype: manpage
+
+== NAME
+cwd - get the current directory
+
+== SYNOPSIS
+Input::
+	* A/Y - address of the output buffer
+	* X - buffer length
+Call::
+	jsr cwd
+Output::
+	* C=0 - buffer contains the current path
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Copies the current path into the supplied buffer. The library-owned path returned by this interface must not be changed by the caller.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	current-path retrieval is not implemented
+E_FNAMLEN::
+	buffer is too small for the path
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:chdir.1.adoc[chdir(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

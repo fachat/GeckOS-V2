@@ -1,0 +1,64 @@
+= semgetnamed(1)
+:doctype: manpage
+
+== NAME
+semgetnamed - allocate or release a named semaphore
+
+== SYNOPSIS
+Allocate or look up a name::
+	* C=0
+	* A/Y - address of the semaphore name
+	* X=0 - fail if the name does not exist
+	* X=1 - create the name and semaphore if absent
+Call::
+	jsr semgetnamed
+Output::
+	* C=0
+		** X - semaphore number
+	* C=1
+		** A - error code
+
+Release a name::
+	* C=1
+	* A/Y - address of the semaphore name
+Call::
+	jsr semgetnamed
+Output::
+	* C=0 - name released
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Looks up a named semaphore, optionally allocating the name and a semaphore if it does not exist. Releasing a name decrements its allocation count; the associated semaphore is freed when the name is fully deallocated. Predefined names may represent system or hardware resources.
+
+== RETURN CODES
+For allocation or lookup:
+
+E_NOTIMP::
+	named semaphores are not implemented
+E_NOTFOUND::
+	name does not exist and X is zero
+E_NOSEM::
+	no semaphore is available
+
+For release:
+
+E_NOTIMP::
+	named semaphores are not implemented
+E_NOTFOUND::
+	name does not exist
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:semget.1.adoc[semget(1)],
+link:semfre.1.adoc[semfre(1)],
+link:psem.1.adoc[psem(1)],
+link:vsem.1.adoc[vsem(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

@@ -1,0 +1,43 @@
+= semget(1)
+:doctype: manpage
+
+== NAME
+semget - allocate a semaphore
+
+== SYNOPSIS
+Input::
+	* C=0 - do not block if no semaphore is available
+	* C=1 - wait until a semaphore is available
+Call::
+	jsr semget
+Output::
+	* C=0
+		** X - semaphore number
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Allocates a semaphore and returns its number.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTIMP::
+	semaphores are not implemented
+E_NOSEM::
+	no semaphore is available
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:psem.1.adoc[psem(1)],
+link:vsem.1.adoc[vsem(1)],
+link:semfre.1.adoc[semfre(1)],
+link:semgetnamed.1.adoc[semgetnamed(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

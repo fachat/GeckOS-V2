@@ -1,0 +1,39 @@
+= send(1)
+:doctype: manpage
+
+== NAME
+send - send a message to another process
+
+== SYNOPSIS
+Input::
+	* A/Y - address of three words: receiver PID, data address, data length
+	* C=0 - do not block; C=1 - wait until accepted
+Call::
+	jsr send
+Output::
+	* C=0 - message sent
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Sends a message to another process. The data is not changed, freed, or otherwise managed by the send operation.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_ILLPID::
+	invalid receiver process ID
+E_NOTIMP::
+	message passing is not implemented
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:receive.1.adoc[receive(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

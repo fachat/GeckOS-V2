@@ -1,0 +1,39 @@
+= exec(1)
+:doctype: manpage
+
+== NAME
+exec - replace the current program
+
+== SYNOPSIS
+Input::
+	* A/Y - address of a null-terminated filename and null-terminated arguments, ending with an extra null byte
+Call::
+	jsr exec
+Output::
+	On success, the new program starts with A/Y pointing to the argument list. On failure:
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Loads and starts the named executable, allocating a new environment and removing the old one. The argument list is formatted as a null-terminated filename followed by zero or more null-terminated parameters and a final null byte. The call returns only if loading fails.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOTFOUND::
+	executable not found
+E_NOMEM::
+	not enough memory
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:forkto.1.adoc[forkto(1)],
+link:term.1.adoc[term(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

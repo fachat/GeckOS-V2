@@ -1,0 +1,38 @@
+= malloc(1)
+:doctype: manpage
+
+== NAME
+malloc - allocate a memory block
+
+== SYNOPSIS
+Input::
+	* A/Y - requested block length
+Call::
+	jsr malloc
+Output::
+	* C=0
+		** A/Y - address of allocated block
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Allocates a memory block of the requested length. Allocation may be aligned at byte or page boundaries; callers must not depend on a particular alignment. Allocated blocks are freed automatically when the process terminates.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOMEM::
+	not enough memory
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:mfree.1.adoc[mfree(1)],
+link:realloc.1.adoc[realloc(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

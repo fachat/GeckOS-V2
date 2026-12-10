@@ -1,0 +1,38 @@
+= kill(1)
+:doctype: manpage
+
+== NAME
+kill - terminate a process
+
+== SYNOPSIS
+Input::
+	* A - return code
+	* X/Y - process ID, or MYTASK to terminate the current process
+Call::
+	jsr kill
+Output::
+	* C=0 - process terminated (except when MYTASK is specified)
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Terminates all threads in the process identified by the process ID. Use MYTASK to request suicide; this case does not return normally.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_ILLPID::
+	invalid process ID
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:term.1.adoc[term(1)],
+link:getpid.1.adoc[getpid(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues

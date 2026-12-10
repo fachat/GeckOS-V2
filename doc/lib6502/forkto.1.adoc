@@ -1,0 +1,43 @@
+= forkto(1)
+:doctype: manpage
+
+== NAME
+forkto - start a child process
+
+== SYNOPSIS
+Input::
+	* A/Y - address of a structure: one byte each for STDIN, STDOUT, STDERR file numbers, followed by an exec argument structure (as used by link:exec.1.adoc[exec(1)])
+Call::
+	jsr forkto
+Output::
+	* C=0
+		** X/Y - child process ID
+	* C=1
+		** A - error code
+
+NOTE: may modify any register
+
+== DESCRIPTION
+Creates a new process and starts the executable described by the supplied exec argument structure. The child's standard streams are internally duplicated from the file numbers supplied. The caller must close its copies after the call; no other file numbers are inherited. Parent and child share the underlying stream read/write positions.
+
+== RETURN CODES
+Error return codes are given when at return, C=1.
+
+E_NOMEM::
+	not enough memory
+E_ILLSTR::
+	invalid argument structure
+E_NOTFOUND::
+	executable not found
+
+== SEE ALSO
+link:../lib6502.7.adoc[lib6502(7)],
+link:exec.1.adoc[exec(1)],
+link:dup.1.adoc[dup(1)],
+link:getpid.1.adoc[getpid(1)]
+
+== AUTHOR
+Written by André Fachat.
+
+== REPORTING BUGS
+Please report bugs at https://github.com/fachat/GeckOS-V2/issues
