@@ -6,8 +6,9 @@
 lib6502 provides a common interface to operating-system services for 6502
 programs. Its implementation can vary between systems; some calls may not
 be available on every system. See the individual function pages for calling
-conventions and errors. The original interface specification is available
-in link:lib6502.html[lib6502.html].
+conventions and errors. The https://6502.org/users/andre/lib6502/index.html[lib6502 standard]
+is available online; an older reference is included in
+link:lib6502.html[lib6502.html].
 
 The interface is intended for systems ranging from single-CPU machines
 without advanced memory management to banked systems, systems with
