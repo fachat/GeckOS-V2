@@ -102,6 +102,7 @@ KENV=*
 #ifdef NEED_NGBUFFERS
 #include  "kernel/usercopy.a65"
 #include  "kernel/buffers.a65"
+#include  "kernel/channels.a65"
 #endif
 
 #ifdef SPLITKENV

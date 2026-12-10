@@ -80,6 +80,12 @@
 
 #define		JOBCMD	  OSA2KERNEL+$6c
 
+#define		GETCHAN	  OSA2KERNEL+$6f
+#define		FRECHAN	  OSA2KERNEL+$72
+#define		CPUT	  OSA2KERNEL+$75
+#define		CGET	  OSA2KERNEL+$78
+#define		CHANCMD	  OSA2KERNEL+$7b
+
 #endif
 
 #ifdef    SYSTEM
@@ -141,6 +147,14 @@ jmp setinfo
 jmp locksem
 
 jmp jobcmd
+
+#ifdef NEED_NGBUFFERS
+jmp getchan
+jmp frechan
+jmp cput
+jmp cget
+jmp chancmd
+#endif
 
 #endif
 

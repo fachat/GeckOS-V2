@@ -103,6 +103,7 @@ int sim6502_step(Sim6502 *c)
 	case 0x3d: a = (uint16_t)(word(c) + c->x); c->a &= c->mem[a]; nz(c, c->a); break;
 	case 0x31: c->a &= c->mem[INDY]; nz(c, c->a); break;
 	case 0x05: c->a |= c->mem[ZP]; nz(c, c->a); break;
+	case 0x11: c->a |= c->mem[INDY]; nz(c, c->a); break;
 	case 0x0d: c->a |= c->mem[ABS]; nz(c, c->a); break;
 	case 0x1d: a = (uint16_t)(word(c) + c->x); c->a |= c->mem[a]; nz(c, c->a); break;
 	case 0x49: c->a ^= fetch(c); nz(c, c->a); break;

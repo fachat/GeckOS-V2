@@ -8,6 +8,7 @@ all: $(FILES)
 .PHONY: test
 test:
 	$(MAKE) -C kernel/buffers test
+	$(MAKE) -C kernel/channels test
 	$(MAKE) -C kernel/streams test
 	$(MAKE) -C kernel/usercopy test
 	$(MAKE) -C lib6502/mem test

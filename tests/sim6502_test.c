@@ -79,6 +79,13 @@ int main(void)
 	CHECK(!sim6502_step(&c) && c.a == 0x80 &&
 		!(c.p & C6502_C) && !(c.p & C6502_Z) && (c.p & C6502_N));
 
+	/* ORA (zp),y reads through the zeropage pointer plus Y. */
+	memset(&c, 0, sizeof c);
+	c.pc = 0x200; c.p = C6502_U; c.a = 0x01; c.y = 2;
+	c.mem[0x200] = 0x11; c.mem[0x201] = 0x10;
+	c.mem[0x10] = 0x00; c.mem[0x11] = 0x03; c.mem[0x302] = 0x80;
+	CHECK(!sim6502_step(&c) && c.a == 0x81 && (c.p & C6502_N));
+
 	/* BPL branches on a clear negative flag, including backwards offsets. */
 	memset(&c, 0, sizeof c);
 	c.pc = 0x200; c.p = C6502_U;

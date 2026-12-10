@@ -1,0 +1,708 @@
+/*
+ * Channels, the buffer-based replacement of streams (see
+ * GeckOS-NG-Buffers.adoc). CBUF, CPUSH and CPULL are not implemented yet.
+ *
+ * Entry points (potentially external, see kernel/jmptbl.a65). All of them
+ * map kernel memory (memsys/memtask) and mask interrupts while running:
+ *
+ *   inichan:  no inputs; mark all channels as free. Returns C clear.
+ *   getchan:  C=0, X=new channel number; C=1, A=E_NOSTR if no channel is
+ *             free, or E_NOMEM if no buffer is available.
+ *   frechan:  X=channel; like chancmd with SC_FRE.
+ *   cput:     X=channel, A=byte. C=0 on success. C=1, A=E_ILLPAR for an
+ *             invalid channel, E_NUL without readers, E_SFULL if full.
+ *   cget:     X=channel. C=0, A=byte. C=1, A=E_ILLPAR for an invalid
+ *             channel, E_EOF if empty and no writers, else E_SEMPTY.
+ *   chancmd:  A=command (SC_*, as for strcmd), X=channel, Y=parameter.
+ *             C=0 and A=E_OK (or the result) on success.
+ *             SC_NUMBYTES returns the number of bytes in the receive
+ *             buffer in A/Y (low/high) with C=0.
+ *             SC_STAT returns E_OK, E_NUL, E_EOF, E_SEMPTY or E_SFULL (C
+ *             set for any code but E_OK); there are no watermarks.
+ *             SC_GET allocates a channel like getchan.
+ *
+ * Each channel has a send and a receive buffer, both with the layout
+ * below. The first part matches the buffer definition block of the
+ * adoc ("length" being replaced by the end address). Read and write
+ * pointers are absolute addresses, the end address is exclusive. A ring
+ * buffer is empty when read == write, so it holds at most size-1 bytes.
+ *
+ * When a channel is created, one system buffer (task <-1) is used for
+ * both directions. CPUT then stores the byte directly in the receive
+ * buffer; if the receive buffer is owned by a task, it is stored in
+ * the send buffer instead.
+ */
+
+#ifndef NGCHAN_NUM
+#define NGCHAN_NUM 8
+#endif
+
+	.assert NGCHAN_NUM > 0 && NGCHAN_NUM < 128, "NGCHAN_NUM must be 1..127"
+
+#define BT_RING		2	/* buffer type "ring" */
+
+#define CB_ADDR		0	/* start address */
+#define CB_END		2	/* end address (exclusive) */
+#define CB_TYPE		4
+#define CB_FLAGS	5
+#define CB_AMOUNT	6	/* reserved for the extended definition */
+#define CB_TASK		8	/* owner; <-1 is the kernel */
+#define CB_RD		9	/* read pointer */
+#define CB_WR		11	/* write pointer */
+#define CB_ID		13	/* buffer ID for kernel buffers */
+#define CB_LEN		14
+
+#define CH_SEND		0
+#define CH_RECV		CB_LEN
+#define CH_CNTW		2*CB_LEN	/* writer count */
+#define CH_CNTR		CH_CNTW+1	/* reader count */
+#define CH_ESTAT	CH_CNTW+2
+#define CH_FGPID	CH_CNTW+3
+#define CH_LEN		32
+
+	.(
+
+	.zero
+chptr	.word 0		; current channel
+bptr	.word 0		; current buffer of the channel
+chbuf	.word 0		; data address in a buffer
+	.bss
+&chans	.dsb NGCHAN_NUM*CH_LEN
+chyr	.dsb 1
+chac	.dsb 1
+chnum	.dsb 1
+chid	.dsb 1
+chnew	.dsb 2
+chtmp	.dsb 2
+	.text
+
+&&inichan .(
+	ldx #NGCHAN_NUM-1
+loop	jsr setptr
+	lda #0
+	ldy #CH_CNTW
+	sta (chptr),y
+	iny
+	sta (chptr),y
+	dex
+	bpl loop
+	clc
+	rts
+	.)
+
+; chptr = address of channel X; clobbers A
+setptr	.(
+	lda #0
+	sta chptr
+	txa
+	lsr
+	ror chptr
+	lsr
+	ror chptr
+	lsr
+	ror chptr
+	pha
+	lda chptr
+	clc
+	adc #<chans
+	sta chptr
+	pla
+	adc #>chans
+	sta chptr+1
+	rts
+	.)
+
+; C=1 if X is not a channel in use; else chptr set. Clobbers A, Y
+setchan	.(
+	cpx #NGCHAN_NUM
+	bcs bad
+	jsr setptr
+	ldy #CH_CNTW
+	lda (chptr),y
+	bne ok
+	iny
+	lda (chptr),y
+	beq bad
+ok	clc
+	rts
+bad	sec
+	rts
+	.)
+
+; bptr = chptr + A
+setb	.(
+	clc
+	adc chptr
+	sta bptr
+	lda chptr+1
+	adc #0
+	sta bptr+1
+	rts
+	.)
+
+; Z=1 if the buffer at bptr is owned by the kernel
+iskern	.(
+	ldy #CB_TASK
+	lda (bptr),y
+	cmp #<-1
+	rts
+	.)
+
+; bptr = buffer that cput stores into
+selput	.(
+	lda #CH_RECV
+	jsr setb
+	jsr iskern
+	beq ok
+	lda #CH_SEND
+	jmp setb
+ok	rts
+	.)
+
+; Z=1 if the buffer at bptr is empty
+isempty	.(
+	ldy #CB_RD
+	lda (bptr),y
+	ldy #CB_WR
+	cmp (bptr),y
+	bne x
+	ldy #CB_RD+1
+	lda (bptr),y
+	ldy #CB_WR+1
+	cmp (bptr),y
+x	rts
+	.)
+
+; chbuf = write pointer, chnew = next write pointer; C=1 if the buffer is full
+nextwr	.(
+	ldy #CB_WR
+	lda (bptr),y
+	sta chbuf
+	iny
+	lda (bptr),y
+	sta chbuf+1
+	clc
+	lda chbuf
+	adc #1
+	sta chnew
+	lda chbuf+1
+	adc #0
+	sta chnew+1
+	ldy #CB_END
+	lda (bptr),y
+	cmp chnew
+	bne nowrap
+	iny
+	lda (bptr),y
+	cmp chnew+1
+	bne nowrap
+	ldy #CB_ADDR
+	lda (bptr),y
+	sta chnew
+	iny
+	lda (bptr),y
+	sta chnew+1
+nowrap	ldy #CB_RD
+	lda (bptr),y
+	cmp chnew
+	bne ok
+	iny
+	lda (bptr),y
+	cmp chnew+1
+	bne ok
+	sec
+	rts
+ok	clc
+	rts
+	.)
+
+; store chac in the buffer at bptr; C=1 if full
+ringput	.(
+	jsr nextwr
+	bcs full
+	ldy #0
+	lda chac
+	sta (chbuf),y
+	ldy #CB_WR
+	lda chnew
+	sta (bptr),y
+	iny
+	lda chnew+1
+	sta (bptr),y
+	clc
+full	rts
+	.)
+
+; take a byte from the buffer at bptr into A; C=1 if empty
+ringget	.(
+	jsr isempty
+	beq empty
+	ldy #CB_RD
+	lda (bptr),y
+	sta chbuf
+	clc
+	adc #1
+	sta chnew
+	iny
+	lda (bptr),y
+	sta chbuf+1
+	adc #0
+	sta chnew+1
+	ldy #CB_END
+	lda (bptr),y
+	cmp chnew
+	bne nowrap
+	iny
+	lda (bptr),y
+	cmp chnew+1
+	bne nowrap
+	ldy #CB_ADDR
+	lda (bptr),y
+	sta chnew
+	iny
+	lda (bptr),y
+	sta chnew+1
+nowrap	ldy #CB_RD
+	lda chnew
+	sta (bptr),y
+	iny
+	lda chnew+1
+	sta (bptr),y
+	ldy #0
+	lda (chbuf),y
+	clc
+	rts
+empty	sec
+	rts
+	.)
+
+; A/Y = number of bytes in the buffer at bptr
+count	.(
+	ldy #CB_WR
+	lda (bptr),y
+	ldy #CB_RD
+	sec
+	sbc (bptr),y
+	sta chnew
+	ldy #CB_WR+1
+	lda (bptr),y
+	ldy #CB_RD+1
+	sbc (bptr),y
+	sta chnew+1
+	bcs done
+	ldy #CB_END
+	lda (bptr),y
+	ldy #CB_ADDR
+	sec
+	sbc (bptr),y
+	sta chtmp
+	ldy #CB_END+1
+	lda (bptr),y
+	ldy #CB_ADDR+1
+	sbc (bptr),y
+	sta chtmp+1
+	clc
+	lda chnew
+	adc chtmp
+	sta chnew
+	lda chnew+1
+	adc chtmp+1
+	sta chnew+1
+done	lda chnew
+	ldy chnew+1
+	rts
+	.)
+
+; read and write pointers = start address of the buffer at bptr
+rewind	.(
+	ldy #CB_ADDR
+	lda (bptr),y
+	ldy #CB_RD
+	sta (bptr),y
+	ldy #CB_WR
+	sta (bptr),y
+	ldy #CB_ADDR+1
+	lda (bptr),y
+	ldy #CB_RD+1
+	sta (bptr),y
+	ldy #CB_WR+1
+	sta (bptr),y
+	rts
+	.)
+
+; initialize the buffer at bptr as kernel ring buffer with ID X, address chbuf
+inibuf1	.(
+	ldy #CB_ADDR
+	lda chbuf
+	sta (bptr),y
+	ldy #CB_RD
+	sta (bptr),y
+	ldy #CB_WR
+	sta (bptr),y
+	clc
+	adc #<NGBUF_SIZE
+	ldy #CB_END
+	sta (bptr),y
+	ldy #CB_ADDR+1
+	lda chbuf+1
+	sta (bptr),y
+	ldy #CB_RD+1
+	sta (bptr),y
+	ldy #CB_WR+1
+	sta (bptr),y
+	adc #>NGBUF_SIZE
+	ldy #CB_END+1
+	sta (bptr),y
+	lda #BT_RING
+	ldy #CB_TYPE
+	sta (bptr),y
+	lda #0
+	ldy #CB_FLAGS
+	sta (bptr),y
+	ldy #CB_AMOUNT
+	sta (bptr),y
+	iny
+	sta (bptr),y
+	lda #<-1
+	ldy #CB_TASK
+	sta (bptr),y
+	txa
+	ldy #CB_ID
+	sta (bptr),y
+	rts
+	.)
+
+; return the kernel buffers of an unused channel to the pool
+release	.(
+	ldy #CH_CNTW
+	lda (chptr),y
+	iny
+	ora (chptr),y
+	bne done
+	lda #$ff
+	sta chid
+	lda #CH_RECV
+	jsr setb
+	jsr iskern
+	bne send
+	ldy #CB_ID
+	lda (bptr),y
+	sta chid
+	tax
+	jsr frebuf
+send	lda #CH_SEND
+	jsr setb
+	jsr iskern
+	bne done
+	ldy #CB_ID
+	lda (bptr),y
+	cmp chid
+	beq done
+	tax
+	jsr frebuf
+done	rts
+	.)
+
+; decrement the counter at (chptr),y; C=1 if it already was zero
+decn	.(
+	lda (chptr),y
+	beq zero
+	sec
+	sbc #1
+	sta (chptr),y
+	clc
+	rts
+zero	sec
+	rts
+	.)
+
+; ---------------------------------------------------------------------------
+
+cerr	ldy chyr
+	plp
+	sec
+	jmp memtask
+
+cok	lda #E_OK
+cretv	ldy chyr
+cretay	plp
+	clc
+	jmp memtask
+
+cstat	ldy chyr
+	plp
+	cmp #1
+	jmp memtask
+
+&&cput	.(
+	jsr memsys
+	php
+	sei
+	sty chyr
+	sta chac
+	jsr setchan
+	bcs badchan
+	ldy #CH_CNTR
+	lda (chptr),y
+	beq nul
+	jsr selput
+	jsr ringput
+	bcs full
+	lda chac
+	jmp cretv
+nul	lda #E_NUL
+	.byt $2c
+full	lda #E_SFULL
+	jmp cerr
+	.)
+
+badchan	lda #E_ILLPAR
+	jmp cerr
+
+&&cget	.(
+	jsr memsys
+	php
+	sei
+	sty chyr
+	jsr setchan
+	bcs badchan
+	lda #CH_RECV
+	jsr setb
+	jsr ringget
+	bcs empty
+	jmp cretv
+empty	ldy #CH_CNTW
+	lda (chptr),y
+	bne empt1
+	lda #E_EOF
+	.byt $2c
+empt1	lda #E_SEMPTY
+	jmp cerr
+	.)
+
+&&getchan lda #SC_GET
+	.byt $2c
+&&frechan lda #SC_FRE
+
+&&chancmd .(
+	jsr memsys
+	php
+	sei
+	sty chyr
+	cmp #SC_GET
+	bne a0
+	jmp findnew
+a0	sta chac
+	jsr setchan
+	bcs badchan
+	ldy chyr
+	lda chac
+
+	cmp #SC_STAT
+	bne others
+sc_stat	ldy #CH_CNTR
+	lda (chptr),y
+	beq nul
+	lda #CH_RECV
+	jsr setb
+	jsr isempty
+	bne notempty
+	ldy #CH_CNTW
+	lda (chptr),y
+	beq eof
+	lda #E_SEMPTY
+	.byt $2c
+eof	lda #E_EOF
+	.byt $2c
+nul	lda #E_NUL
+	.byt $2c
+full	lda #E_SFULL
+	.byt $2c
+ok	lda #E_OK
+	jmp cstat
+notempty jsr selput
+	jsr nextwr
+	bcs full
+	bcc ok
+
+others	cmp #SC_NUMBYTES
+	bne a00
+	lda #CH_RECV
+	jsr setb
+	jsr count
+	jmp cretay
+
+a00	cmp #SC_EOF
+	bne a1
+	ldy #CH_CNTW
+	jsr decn
+	bcc *+5
+	jmp illcode
+	jmp done
+
+a1	cmp #SC_CLR
+	bne a2
+	lda #CH_RECV
+	jsr setb
+	jsr rewind
+	lda #CH_SEND
+	jsr setb
+	jsr rewind
+	lda #0
+	ldy #CH_ESTAT
+	sta (chptr),y
+	jmp cok
+
+a2	cmp #SC_FRE
+	bne a3
+	ldy #CH_CNTW
+	jsr decn
+a2a	jmp frer
+
+a3	cmp #SC_REG_RD
+	bne a4
+	ldy #CH_CNTR
+	bne inc1
+a4	cmp #SC_REG_WR
+	bne a5
+	ldy #CH_CNTW
+inc1	lda (chptr),y
+	cmp #$ff
+	bne *+5
+	jmp illcode
+	clc
+	adc #1
+	sta (chptr),y
+	jmp cok
+
+a5	cmp #SC_NUL
+	bne a6
+frer	ldy #CH_CNTR
+	jsr decn
+	bcc *+5
+	jmp illcode
+done	jsr release
+	jmp cok
+
+a6	cmp #SC_RWCNT
+	bne estat
+	ldy #CH_CNTR
+	lda (chptr),y
+	pha
+	ldy #CH_CNTW
+	lda (chptr),y
+	tax
+	pla
+	tay
+	txa
+	jmp cretay
+
+estat	cmp #SC_ESTAT
+	bne sestat
+	ldy #CH_ESTAT
+	lda (chptr),y
+	sta chyr
+	jmp sc_stat
+
+sestat	cmp #SC_SSTAT
+	bne cestat
+	ldy #CH_ESTAT
+	lda chyr
+	ora (chptr),y
+	sta (chptr),y
+	jmp cok
+
+cestat	cmp #SC_CSTAT
+	bne fgpid
+	ldy #CH_ESTAT
+	lda chyr
+	eor #$ff
+	and (chptr),y
+	sta (chptr),y
+	jmp cok
+
+fgpid	cmp #SC_FGPID
+	bne gfgpid
+	ldy #CH_FGPID
+	lda (chptr),y
+	cmp #<-1	; only set when not set yet, or we are the fg pid
+	beq notset
+	cmp actTask
+	bne ignore
+notset	lda chyr
+	sta (chptr),y
+ignore	jmp cok
+
+gfgpid	cmp #SC_GETFGPID
+	bne fgsig
+	ldy #CH_FGPID
+	lda (chptr),y
+	tay
+	lda #E_OK
+	jmp cretay
+
+fgsig	cmp #SC_FGSIG
+	bne illcode
+	ldy #CH_FGPID
+	lda (chptr),y
+	cmp #<-1
+	beq ignore
+	tax
+	lda chyr
+	sec
+	jsr sendsig
+	ldy chyr
+	plp
+	cmp #1
+	jmp memtask
+
+illcode	jsr release	; a failed decrement may have dropped the last user
+	lda #E_NOTIMP
+	jmp cerr
+
+findnew	ldx #0
+lx	jsr setptr
+	ldy #CH_CNTW
+	lda (chptr),y
+	iny
+	ora (chptr),y
+	beq found
+	inx
+	cpx #NGCHAN_NUM
+	bcc lx
+	lda #E_NOSTR
+	jmp cerr
+found	stx chnum
+	jsr getbuf
+	bcs nobuf
+	jsr bufaddr
+	sta chbuf
+	sty chbuf+1
+	stx chid
+	ldx chnum
+	jsr setptr
+	ldx chid
+	lda #CH_SEND
+	jsr setb
+	jsr inibuf1
+	lda #CH_RECV
+	jsr setb
+	jsr inibuf1
+	lda #1
+	ldy #CH_CNTW
+	sta (chptr),y
+	iny
+	sta (chptr),y
+	lda #0
+	ldy #CH_ESTAT
+	sta (chptr),y
+	lda #<-1
+	ldy #CH_FGPID
+	sta (chptr),y
+	ldx chnum
+	lda #E_OK
+	jmp cretv
+nobuf	jmp cerr
+	.)
+
+	.)
