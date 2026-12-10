@@ -99,7 +99,7 @@ KENV=*
 #print KENV
 #include  "kernel/kenv.a65"
 
-#ifdef NEED_USERCOPY
+#ifdef NEED_NGBUFFERS
 #include  "kernel/usercopy.a65"
 #endif
 

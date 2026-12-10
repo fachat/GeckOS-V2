@@ -70,4 +70,4 @@
 #endif	/* _C64CONFIG_ */
 
 
-#define	NEED_USERCOPY	/* enable kernel/usercopy.a65 */
+#define	NEED_NGBUFFERS	/* enable kernel/usercopy.a65 */
