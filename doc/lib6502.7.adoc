@@ -15,87 +15,91 @@ and link:fileformat.html[o65 file format] for more information.
 
 == Library Interface Description
 
+The offsets below are hexadecimal byte offsets from *LIB6502*, the start
+of the official jump table. Each entry occupies three bytes. Some entries
+may return an error when the corresponding function is not implemented.
+
 === FILE HANDLING
 
 File numbers identify streams local to a process. STDIN, STDOUT, and STDERR
 are available when a program starts. See also link:streams.7.adoc[Streams]
 and link:filesystems.7.adoc[Filesystems].
 
-link:lib6502/fopen.1.adoc[fopen]:: Open a file.
-link:lib6502/fclose.1.adoc[fclose]:: Close a file.
-link:lib6502/fgetc.1.adoc[fgetc]:: Read a byte.
-link:lib6502/fputc.1.adoc[fputc]:: Write a byte.
-link:lib6502/fread.1.adoc[fread]:: Read into a buffer.
-link:lib6502/fwrite.1.adoc[fwrite]:: Write from a buffer.
-link:lib6502/fseek.1.adoc[fseek]:: Change a file position.
-link:lib6502/pipe.1.adoc[pipe]:: Open a unidirectional pipe.
-link:lib6502/flock.1.adoc[flock]:: Lock or unlock a file.
-link:lib6502/fcntl.1.adoc[fcntl]:: Control or query a stream.
-link:lib6502/fcmd.1.adoc[fcmd]:: Execute a filesystem command.
-link:lib6502/stddup.1.adoc[stddup]:: Replace a standard stream.
-link:lib6502/dup.1.adoc[dup]:: Duplicate a file number.
++$00 link:lib6502/fopen.1.adoc[fopen]:: Open a file.
++$03 link:lib6502/fclose.1.adoc[fclose]:: Close a file.
++$06 link:lib6502/fgetc.1.adoc[fgetc]:: Read a byte.
++$09 link:lib6502/fputc.1.adoc[fputc]:: Write a byte.
++$0c link:lib6502/fread.1.adoc[fread]:: Read into a buffer.
++$0f link:lib6502/fwrite.1.adoc[fwrite]:: Write from a buffer.
++$12 link:lib6502/fseek.1.adoc[fseek]:: Change a file position.
++$15 link:lib6502/pipe.1.adoc[pipe]:: Open a unidirectional pipe.
++$18 link:lib6502/flock.1.adoc[flock]:: Lock or unlock a file.
++$1b link:lib6502/fcntl.1.adoc[fcntl]:: Control or query a stream.
++$1e link:lib6502/fcmd.1.adoc[fcmd]:: Execute a filesystem command.
++$21 link:lib6502/stddup.1.adoc[stddup]:: Replace a standard stream.
++$24 link:lib6502/dup.1.adoc[dup]:: Duplicate a file number.
 
 === DIRECTORY HANDLING
 
-link:lib6502/fopendir.1.adoc[fopendir]:: Open a directory.
-link:lib6502/freaddir.1.adoc[freaddir]:: Read a directory entry.
-link:lib6502/fgetattr.1.adoc[fgetattr]:: Retrieve file attributes.
-link:lib6502/fsetattr.1.adoc[fsetattr]:: Set file attributes.
-link:lib6502/chdir.1.adoc[chdir]:: Change the current directory.
-link:lib6502/cwd.1.adoc[cwd]:: Get the current directory.
++$27 link:lib6502/fopendir.1.adoc[fopendir]:: Open a directory.
++$2a link:lib6502/freaddir.1.adoc[freaddir]:: Read a directory entry.
++$2d link:lib6502/fgetattr.1.adoc[fgetattr]:: Retrieve file attributes.
++$30 link:lib6502/fsetattr.1.adoc[fsetattr]:: Set file attributes.
++$33 link:lib6502/chdir.1.adoc[chdir]:: Change the current directory.
++$36 link:lib6502/cwd.1.adoc[cwd]:: Get the current directory.
 
 === NETWORKING
 
 Network connections are accessed as streams. See also
 link:slip.7.adoc[SLIP].
 
-link:lib6502/connect.1.adoc[connect]:: Open a network connection.
-link:lib6502/listen.1.adoc[listen]:: Open or close a listening port.
-link:lib6502/accept.1.adoc[accept]:: Accept a pending connection.
++$39 link:lib6502/connect.1.adoc[connect]:: Open a network connection.
++$3c link:lib6502/listen.1.adoc[listen]:: Open or close a listening port.
++$3f link:lib6502/accept.1.adoc[accept]:: Accept a pending connection.
 
 === MEMORY MANAGEMENT
 
-link:lib6502/malloc.1.adoc[malloc]:: Allocate a memory block.
-link:lib6502/mfree.1.adoc[mfree]:: Release a memory block.
-link:lib6502/realloc.1.adoc[realloc]:: Resize a memory block.
++$42 link:lib6502/malloc.1.adoc[malloc]:: Allocate a memory block.
++$45 link:lib6502/mfree.1.adoc[mfree]:: Release a memory block.
++$48 link:lib6502/realloc.1.adoc[realloc]:: Resize a memory block.
 
 === PROCESS AND THREAD MANAGEMENT
 
-link:lib6502/exec.1.adoc[exec]:: Replace the current program.
-link:lib6502/forkto.1.adoc[forkto]:: Start a child process.
-link:lib6502/forkthread.1.adoc[forkthread]:: Start a thread in the current process.
-link:lib6502/term.1.adoc[term]:: Terminate the current thread.
-link:lib6502/kill.1.adoc[kill]:: Terminate a process.
-link:lib6502/getpid.1.adoc[getpid]:: Get the current process ID.
-link:lib6502/yield.1.adoc[yield]:: Yield control to the scheduler.
++$4b link:lib6502/exec.1.adoc[exec]:: Replace the current program.
++$4e link:lib6502/forkto.1.adoc[forkto]:: Start a child process.
++$51 link:lib6502/forkthread.1.adoc[forkthread]:: Start a thread in the current process.
++$54 link:lib6502/term.1.adoc[term]:: Terminate the current thread.
++$57 link:lib6502/kill.1.adoc[kill]:: Terminate a process.
++$5a link:lib6502/getpid.1.adoc[getpid]:: Get the current process ID.
++$5d link:lib6502/yield.1.adoc[yield]:: Yield control to the scheduler.
 
 === SEMAPHORES
 
 See also link:semaphores.7.adoc[Semaphores].
 
-link:lib6502/semget.1.adoc[semget]:: Allocate a semaphore.
-link:lib6502/semfre.1.adoc[semfre]:: Release an allocated semaphore.
-link:lib6502/semgetnamed.1.adoc[semgetnamed]:: Allocate or release a named semaphore.
-link:lib6502/psem.1.adoc[psem]:: Acquire a semaphore.
-link:lib6502/vsem.1.adoc[vsem]:: Release a semaphore lock.
++$60 link:lib6502/semget.1.adoc[semget]:: Allocate a semaphore.
++$63 link:lib6502/semfre.1.adoc[semfre]:: Release an allocated semaphore.
++$66 link:lib6502/semgetnamed.1.adoc[semgetnamed]:: Allocate or release a named semaphore.
++$69 link:lib6502/psem.1.adoc[psem]:: Acquire a semaphore.
++$6c link:lib6502/vsem.1.adoc[vsem]:: Release a semaphore lock.
 
 === SIGNALS
 
 See also link:signals.7.adoc[Signals].
 
-link:lib6502/signal.1.adoc[signal]:: Install or remove a signal handler.
-link:lib6502/sendsignal.1.adoc[sendsignal]:: Send a signal to another process.
++$6f link:lib6502/signal.1.adoc[signal]:: Install or remove a signal handler.
++$72 link:lib6502/sendsignal.1.adoc[sendsignal]:: Send a signal to another process.
 
 === MESSAGING
 
 See also link:sendreceive.7.adoc[SEND/RECEIVE].
 
-link:lib6502/send.1.adoc[send]:: Send a message to another process.
-link:lib6502/receive.1.adoc[receive]:: Receive a message.
++$75 link:lib6502/send.1.adoc[send]:: Send a message to another process.
++$78 link:lib6502/receive.1.adoc[receive]:: Receive a message.
 
 === ENVIRONMENT AND SYSTEM INFORMATION
 
-link:lib6502/getenv.1.adoc[getenv]:: Get an environment variable.
-link:lib6502/putenv.1.adoc[putenv]:: Add, change, or unset an environment variable.
-link:lib6502/getenvp.1.adoc[getenvp]:: Get the environment variable list.
-link:lib6502/getos.1.adoc[getos]:: Get operating-system identification.
++$7b link:lib6502/getenv.1.adoc[getenv]:: Get an environment variable.
++$7e link:lib6502/putenv.1.adoc[putenv]:: Add, change, or unset an environment variable.
++$81 link:lib6502/getenvp.1.adoc[getenvp]:: Get the environment variable list.
++$84 link:lib6502/getos.1.adoc[getos]:: Get operating-system identification.
