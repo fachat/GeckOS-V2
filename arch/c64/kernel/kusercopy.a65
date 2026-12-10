@@ -1,0 +1,20 @@
+/*
+ * copyfromuser/copytouser for systems with a single environment,
+ * where user and kernel share the same address space.
+ * See kernel/usercopy.a65 for the API.
+ */
+
+&&copyfromuser
+&&copytouser .(
+	tya
+	tax			; count
+	ldy #0
+loop	lda (cpsrc),y
+	sta (cptrg),y
+	iny
+	dex
+	bne loop
+	clc
+	rts
+	.)
+

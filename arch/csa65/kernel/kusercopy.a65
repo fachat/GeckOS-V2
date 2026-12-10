@@ -1,0 +1,155 @@
+/*
+ * copyfromuser/copytouser for the CS/A65 with MMU.
+ * Kernel addresses are in block 0 (the first 4k, always mapped).
+ * The block of the user address is looked up in the env's MMU table
+ * and mapped to MMU page 1 ($1000-$1FFF), the user pointer is
+ * translated into that window. When the copy crosses into the next
+ * user block, MMU page 1 is mapped to that block.
+ * See kernel/usercopy.a65 for the API.
+ */
+
+	.zero
+cpenv	.byt 0		; env offset into envTab
+cpblk	.byt 0		; user block currently mapped
+cpcnt	.byt 0
+cptask	.byt 0
+cpold	.byt 0
+cperr	.byt 0
+	.text
+
+/* Restore page 1 to the active environment's normal mapping. */
+cprestore .(
+	php
+	ldx actEnv
+	cpx #<-1
+	beq system
+	lda envTab + TE_MMU,x
+	sta cpold
+	jmp apply
+system	lda #SYSPAGE
+	sta cpold
+apply
+	lda cpold
+	sta MMU+1
+	plp
+	rts
+	.)
+
+/* AC=user address high byte, XR=task; returns window high byte in AC */
+cpmap	.(
+	pha
+	lda taskTab + TT_ENV,x
+	sta cpenv
+	pla
+	pha
+	lsr
+	lsr
+	lsr
+	lsr
+	sta cpblk
+	jsr cpsetblk
+	bcs err
+	pla
+	and #$0f
+	clc
+	adc #$10
+	rts
+err	pla
+	lda #E_ILLPAR
+	sec
+	rts
+	.)
+
+cpnext	inc cpblk
+cpsetblk .(
+	lda cpblk
+	cmp #TE_MMU_LEN
+	bcs err
+	clc
+	adc cpenv
+	tax
+	lda envTab + TE_MMU,x
+	sta MMU+1
+	clc
+	rts
+err	lda #E_ILLPAR
+	sec
+	rts
+	.)
+
+&&copyfromuser .(
+	stx cptask
+	sty cpcnt
+	jsr cprestore
+	ldx cptask
+	lda cpsrc+1
+	jsr cpmap
+	bcs end
+	sta cpsrc+1
+	ldy #0
+loop	lda (cpsrc),y
+	sta (cptrg),y
+	dec cpcnt
+	beq done
+	inc cptrg
+	bne n1
+	inc cptrg+1
+n1	inc cpsrc
+	bne loop
+	inc cpsrc+1
+	lda cpsrc+1
+	cmp #$20
+	bne loop
+	lda #$10
+	sta cpsrc+1
+	jsr cpnext
+	bcs end
+	ldy #0
+	beq loop
+done	clc
+end	php
+	sta cperr
+	jsr cprestore
+	lda cperr
+	plp
+	rts
+	.)
+
+&&copytouser .(
+	stx cptask
+	sty cpcnt
+	jsr cprestore
+	ldx cptask
+	lda cptrg+1
+	jsr cpmap
+	bcs end
+	sta cptrg+1
+	ldy #0
+loop	lda (cpsrc),y
+	sta (cptrg),y
+	dec cpcnt
+	beq done
+	inc cpsrc
+	bne n1
+	inc cpsrc+1
+n1	inc cptrg
+	bne loop
+	inc cptrg+1
+	lda cptrg+1
+	cmp #$20
+	bne loop
+	lda #$10
+	sta cptrg+1
+	jsr cpnext
+	bcs end
+	ldy #0
+	beq loop
+done	clc
+end	php
+	sta cperr
+	jsr cprestore
+	lda cperr
+	plp
+	rts
+	.)
+

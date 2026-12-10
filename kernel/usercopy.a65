@@ -1,0 +1,65 @@
+/****************************************************************************
+
+    OS/A65 Version 2.0.0
+    Multitasking Operating System for 6502 Computers
+
+    Copyright (C) 1989-1998 Andre Fachat
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+****************************************************************************/
+
+/*
+ * Generic API to copy blocks of data between kernel and user space.
+ * It is the basis for the buffers API (see GeckOS-NG-Buffers.adoc).
+ *
+ * The actual implementation depends on the memory mapping of the
+ * architecture, and is included from "kernel/kusercopy.a65" in the
+ * arch directory.
+ *
+ * Zeropage variables (cpsrc is the first, cptrg the next zeropage
+ * location after it):
+ *
+ *	cpsrc	source address
+ *	cptrg	target address
+ *
+ * copyfromuser:
+ *	cpsrc	address in user space of the task
+ *	cptrg	address in kernel space
+ * copytouser:
+ *	cpsrc	address in kernel space
+ *	cptrg	address in user space of the task
+ *
+ * Input (both calls):
+ *	XR	task number (the same value as used to index taskTab)
+ *	YR	number of bytes to copy, 0 means 256
+ * Output:
+ *	C=0	success
+ *	C=1	error, AC contains the error code (e.g. E_ILLPAR for a 
+ *		user address that is not mapped)
+ *
+ * The registers and the contents of cpsrc and cptrg are undefined after
+ * the call. The calls must be made from kernel context (i.e. after
+ * memsys); they may be interrupted by the kernel's own mapping changes
+ * only where the arch implementation allows it.
+ */
+
+	.zero
+&cpsrc	.word 0
+&cptrg	.word 0
+	.text
+
+#include "kernel/kusercopy.a65"
+

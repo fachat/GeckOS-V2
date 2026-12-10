@@ -99,6 +99,10 @@ KENV=*
 #print KENV
 #include  "kernel/kenv.a65"
 
+#ifdef NEED_USERCOPY
+#include  "kernel/usercopy.a65"
+#endif
+
 #ifdef SPLITKENV
 #print *
 #print SPLITKENV

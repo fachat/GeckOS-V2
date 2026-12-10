@@ -69,3 +69,5 @@
 
 #endif
 
+
+#define	NEED_USERCOPY	/* enable kernel/usercopy.a65 */

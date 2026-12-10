@@ -1,0 +1,9 @@
+#include "include/kdefs.i65"
+
+#define TT_ENV	9
+taskTab = $300
+
+	jmp copyfromuser
+	jmp copytouser
+
+#include "kernel/usercopy.a65"

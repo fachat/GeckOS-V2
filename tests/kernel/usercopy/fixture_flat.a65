@@ -1,0 +1,6 @@
+#include "include/kdefs.i65"
+
+	jmp copyfromuser
+	jmp copytouser
+
+#include "kernel/usercopy.a65"

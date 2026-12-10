@@ -1,0 +1,15 @@
+#include "include/kdefs.i65"
+
+#define MMU		$eff0
+#define TT_ENV		9
+#define TE_MMU		1
+#define TE_MMU_LEN	12
+#define SYSPAGE		0
+taskTab = $300
+envTab = $400
+actEnv = $500
+
+	jmp copyfromuser
+	jmp copytouser
+
+#include "kernel/usercopy.a65"
