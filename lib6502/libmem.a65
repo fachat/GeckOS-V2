@@ -23,31 +23,25 @@
 
 /**********************************************************************
  * Memory management for lib6502
- * exports
- * 	binit
- * 	balloc, bfree, btrunc, bsplit, brealloc
- *	getbadr, getblen
- *	bcleanpid, bcleanpida
- *	get_meminfo
+ * Entry points: minit, Malloc, Mfree, Realloc, bcleanpid, bcleanpida,
+ * and get_meminfo_i. The public allocation API is described in
+ * doc/lib6502/{malloc,mfree,realloc}.1.adoc.
  *
- * The routines are _not_ threadsave!
- * Alas they use a spin-lock on an environment semaphore.
- * We use a spin-lock as a memory routine should be fast enough
- * for that.
+ * minit creates one free block at the assembly-time Memstart address.
+ * SBRK (carry clear) supplies the page-aligned current end of the heap.
+ * If LIBMEM_ALLOC_SBRK is defined, allocation may also request a larger
+ * end from SBRK (carry set). GETPID supplies the owner of new blocks.
  *
- * The memory management is initialized when the library is initialized
- * in an environment. It gets the available memory from the SBRK system
- * call, and knows the start of the available memory from assemble time.
+ * Blocks form an address-ordered, singly linked list terminated by $ffff.
+ * Each eight-byte header holds the next pointer, magic, payload length,
+ * owner PID and in-use flag; the returned address follows the header.
+ * Allocation searches first-fit and splits when at least MINLEN bytes
+ * remain. Freeing merges adjacent free blocks. Realloc shrinks in place
+ * or allocates and copies to another block. Process cleanup frees blocks
+ * owned by a PID, optionally preserving one address.
  *
- * The memory list is a linked list of memory blocks. Each memory block
- * has at its beginning the pointer to the next block, a magic number,
- * the length of the block, the task id of the owner and a flag if it is
- * free or not.
- *
- * two external variables must be defined,
- *   	Memstart
- *	Memend
- * which hold the start and end addresses of the free RAM
+ * Public allocation and cleanup operations serialize access to the shared
+ * list and zero-page workspace with the LSEM_MEM library semaphore.
  */
 
 #define	LM_P		0	/* pointer to next struct */
@@ -172,7 +166,7 @@ next
 foundx	jmp found
 
 end	; no block found. p1 points to last valid one, used or not
-	ldy LM_FL
+	ldy #LM_FL
 	lda (p1),y
 	bne endisused
 	; here the final block is not used, we just need to compute
@@ -182,7 +176,6 @@ end	; no block found. p1 points to last valid one, used or not
 	adc p1		; plus base for buffer (p1)
 	sta p3		; store in p3
 	lda p2+1
-	clc
 	adc p1+1
 	sta p3+1
 	bcs failx	; overflow
@@ -485,15 +478,15 @@ large			; call malloc...
 	rts
 found			; new address in p1
 	pla		; old address in p2
-	sta p2
-	pla
 	sta p2+1
+	pla
+	sta p2
 	ldy #LM_LEN	; length of data to copy to p3
 	lda (p2),y
 	sta p3
 	iny
 	lda (p2),y
-	sta p3
+	sta p3+1
 
 	clc	
 	lda p1
@@ -524,18 +517,18 @@ l1			; decrease number to copy
 	dec p3+1
 l2	dec p3
 	lda p3
-	ora p3
+	ora p3+1
 	bne loop
 
 	clc
 	jsr free	; p1 is preserved, p2 is freed
 	
 	lda p1
-	sec
-	sbc #LM_SLEN
+	clc
+	adc #LM_SLEN
 	pha
 	lda p1+1
-	sbc #0
+	adc #0
 	tay
 	
 	lda #LSEM_MEM
