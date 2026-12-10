@@ -1,6 +1,7 @@
 /*
  * Internal kernel buffer pool. Call inibuf at startup with kernel memory
- * mapped. All entry points require kernel memory to remain mapped.
+ * mapped. All entry points require kernel memory to remain mapped and
+ * caller-provided serialization against concurrent buffer operations.
  *
  * getbuf:  C=0, X=buffer ID; C=1, A=E_NOMEM if exhausted.
  * frebuf:  X=buffer ID; C=0 on success; C=1, A=E_ILLPAR for an invalid
@@ -28,51 +29,40 @@ ngbuf_pool	.dsb NGBUF_NUM * NGBUF_SIZE
 	.text
 
 &inibuf .(
-	php
-	sei
 	ldx #NGBUF_NUM-1
 	lda #0
 loop	sta ngbuf_used,x
 	dex
 	bpl loop
-	plp
 	clc
 	rts
 	.)
 
 &&getbuf .(
-	php
-	sei
 	ldx #NGBUF_NUM-1
 loop	lda ngbuf_used,x
 	beq found
 	dex
 	bpl loop
-	plp
 	lda #E_NOMEM
 	sec
 	rts
 found	lda #1
 	sta ngbuf_used,x
-	plp
 	clc
 	rts
 	.)
 
 &&frebuf .(
-	php
-	sei
 	cpx #NGBUF_NUM
 	bcs invalid
 	lda ngbuf_used,x
 	beq invalid
 	lda #0
 	sta ngbuf_used,x
-	plp
 	clc
 	rts
-invalid	plp
-	lda #E_ILLPAR
+invalid	lda #E_ILLPAR
 	sec
 	rts
 	.)
@@ -80,8 +70,6 @@ invalid	plp
 &&bufaddr .(
 	cpx #NGBUF_NUM
 	bcs invalid
-	php
-	sei
 	lda #<ngbuf_pool
 	sta ngbuf_addr
 	lda #>ngbuf_pool
@@ -100,7 +88,6 @@ loop	clc
 	bne loop
 done	ldy ngbuf_addr+1
 	lda ngbuf_addr
-	plp
 	clc
 	rts
 invalid	lda #E_ILLPAR

@@ -42,6 +42,10 @@ static int call(int entry, int x)
 			fprintf(stderr, "unsupported opcode $%02x at $%04x\n", err - 1, pc);
 			return 0;
 		}
+		if ((cpu.p & C6502_I) != initial_i) {
+			fprintf(stderr, "interrupt state changed at $%04x\n", pc);
+			return 0;
+		}
 	}
 	return cpu.pc == STOP && cpu.sp == 0xff &&
 		(cpu.p & C6502_I) == initial_i;
