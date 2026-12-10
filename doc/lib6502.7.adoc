@@ -9,6 +9,18 @@ be available on every system. See the individual function pages for calling
 conventions and errors. The original interface specification is available
 in link:lib6502.html[lib6502.html].
 
+The interface is intended for systems ranging from single-CPU machines
+without advanced memory management to banked systems, systems with
+virtualized memory, and 65816 processors running in 8-bit emulation mode.
+It can be adapted to single-tasking, monolithic multitasking, and
+microkernel-based operating systems. Programs intended for single-tasking
+systems must avoid process-management and interprocess-communication calls.
+
+The interface hides implementation details: for example, an operating system
+may use 8-bit process IDs even though the library exposes a 16-bit interface,
+or allocate memory in pages rather than individual bytes. Applications should
+not rely on undocumented implementation details.
+
 Programs can use the relocatable o65 format and the *LIB6502* label to
 resolve the library jump table when loaded. See link:index.adoc[Development]
 and link:fileformat.html[o65 file format] for more information.
@@ -21,9 +33,44 @@ may return an error when the corresponding function is not implemented.
 
 === FILE HANDLING
 
-File numbers identify streams local to a process. STDIN, STDOUT, and STDERR
-are available when a program starts. See also link:streams.7.adoc[Streams]
-and link:filesystems.7.adoc[Filesystems].
+File numbers are local to the process environment; lib6502 maps them to the
+underlying operating system's file descriptors as needed. A file number can
+represent a unidirectional channel for reading or writing, or a bidirectional
+channel for both. At program startup, STDIN is open for input, STDOUT for
+normal output, and STDERR for error output. All open files are closed when
+the process terminates.
+
+Filenames have the form `Device:directory/filename`. Device names depend on
+the system and must not be assumed to have a fixed length. `/` separates
+directories; `\/` escapes a separator. Filesystems can impose additional
+restrictions on filenames, directory support, and permitted characters.
+Wildcards `*` and `?` match any string and exactly one character respectively,
+subject to filesystem interpretation. They can be escaped as `\*` and `\?`;
+`\\` escapes a backslash.
+
+Files can be opened read-only, write-only, read-write, or for append. Append
+positions the file at its end before each write. Open flags can request
+truncation, exclusive access, or no automatic creation; otherwise opening
+for writing creates a missing file by default.
+
+Byte and buffer operations can be used interchangeably for the same stream.
+Buffer operations may transfer less than the requested amount even when
+blocking. In particular, a read returning `E_EOF` can still have transferred
+bytes, so the returned buffer structure must be checked. For read-write
+files, an `fseek` is required when switching between reading and writing.
+Character devices are not seekable; using the same seekable read-write file
+for both STDIN and STDOUT or STDERR has undefined behavior.
+
+Shared file locks permit other shared locks, while an exclusive lock requires
+sole access. The specification gives pending exclusive locks priority over
+subsequent shared requests. Locking is optional and may return `E_NOTIMP`.
+The original specification also notes that `fcntl` operations may not be
+implemented on every system, apart from the read/write readiness checks.
+
+Duplicated file numbers share their read/write positions and must each be
+closed. `forkto` likewise duplicates its supplied standard streams, so parent
+and child share the underlying positions. See also
+link:streams.7.adoc[Streams] and link:filesystems.7.adoc[Filesystems].
 
 +$00 link:lib6502/fopen.1.adoc[fopen]:: Open a file.
 +$03 link:lib6502/fclose.1.adoc[fclose]:: Close a file.
@@ -41,6 +88,22 @@ and link:filesystems.7.adoc[Filesystems].
 
 === DIRECTORY HANDLING
 
+The library maintains a path for filesystem operations. A filename without
+a leading `/` or device is resolved relative to that path. A filename with
+a device is absolute even without `/`; if only the device is missing, it is
+taken from the current path. `.` names the current directory and `..` its
+parent.
+
+Opening a directory with the special filename `*:` ignores the current path
+and returns available device names as entries. Their length attribute should
+indicate available storage. A wildcard in the device field is not otherwise
+allowed.
+
+Directory entries contain attributes and valid bits indicating which
+attributes are available; filesystem support varies. A nonzero file length
+may be approximate. See the `freaddir` page for the structure and valid-bit
+definitions.
+
 +$27 link:lib6502/fopendir.1.adoc[fopendir]:: Open a directory.
 +$2a link:lib6502/freaddir.1.adoc[freaddir]:: Read a directory entry.
 +$2d link:lib6502/fgetattr.1.adoc[fgetattr]:: Retrieve file attributes.
@@ -50,8 +113,14 @@ and link:filesystems.7.adoc[Filesystems].
 
 === NETWORKING
 
-Network connections are accessed as streams. See also
-link:slip.7.adoc[SLIP].
+Network connections are accessed as streams. The interface describes TCP/IP,
+but can be extended to other networks. `connect` combines the roles of the
+Unix socket and connect calls; `listen` combines socket, bind, and listen.
+The network layer may accept and hold incoming connections until the
+application retrieves them with `accept`. The maximum number of waiting
+connections is implementation-dependent. `accept` supplies the remote
+address and port; a connection refused after inspecting them should be
+closed immediately. See also link:slip.7.adoc[SLIP].
 
 +$39 link:lib6502/connect.1.adoc[connect]:: Open a network connection.
 +$3c link:lib6502/listen.1.adoc[listen]:: Open or close a listening port.
@@ -59,11 +128,36 @@ link:slip.7.adoc[SLIP].
 
 === MEMORY MANAGEMENT
 
+Memory can be allocated at byte or page boundaries; applications must not
+rely on a particular alignment. Allocated blocks are automatically freed
+when the process terminates.
+
 +$42 link:lib6502/malloc.1.adoc[malloc]:: Allocate a memory block.
 +$45 link:lib6502/mfree.1.adoc[mfree]:: Release a memory block.
 +$48 link:lib6502/realloc.1.adoc[realloc]:: Resize a memory block.
 
 === PROCESS AND THREAD MANAGEMENT
+
+Process IDs have a 16-bit library interface, even if an implementation uses
+fewer bits. `forkto` starts a new process running the specified executable;
+it is not a Unix-style fork of the calling process. Only the supplied
+standard streams are inherited, and their read/write positions remain shared.
+
+A new program starts at its main function with A/Y pointing to a list of
+null-terminated arguments, terminated by an extra null byte:
+
+----
+.byt "arg0",0, "arg1",0, ... ,"argn",0,0
+----
+
+The main function can call `term` or `kill`, or return with `rts`. `term`
+ends the current thread; the process environment is freed only when all its
+threads have terminated. `kill` ends all threads in the specified process.
+Files and allocated memory are released on process termination.
+
+The scheduler is preemptive, so calling `yield` is not required. A thread in
+a busy wait can nevertheless yield to give other tasks an immediate chance
+to run.
 
 +$4b link:lib6502/exec.1.adoc[exec]:: Replace the current program.
 +$4e link:lib6502/forkto.1.adoc[forkto]:: Start a child process.
@@ -75,7 +169,16 @@ link:slip.7.adoc[SLIP].
 
 === SEMAPHORES
 
-See also link:semaphores.7.adoc[Semaphores].
+Interprocess communication depends on the underlying system. Semaphores
+can protect shared system or hardware resources; named semaphores allow those
+resources to be identified independently of the system. Named semaphore
+allocations are counted and the semaphore is freed when the name is fully
+deallocated. `psem` acquires a semaphore, and `vsem` releases it. See also
+link:semaphores.7.adoc[Semaphores].
+
+The original specification lists predefined names for C64 serial and
+parallel IEC, SID, video, keyboard, and CIA timers and clocks; CS/A65 serial
+and parallel IEC and WD1770; and Gecko serial IEC and infrared transmit.
 
 +$60 link:lib6502/semget.1.adoc[semget]:: Allocate a semaphore.
 +$63 link:lib6502/semfre.1.adoc[semfre]:: Release an allocated semaphore.
@@ -85,21 +188,66 @@ See also link:semaphores.7.adoc[Semaphores].
 
 === SIGNALS
 
-See also link:signals.7.adoc[Signals].
+Signals act like remote procedure calls: a request from another thread invokes
+the installed handler. The defined signals are `SIG_USR1` through
+`SIG_USR4` and `SIG_CHLD`. A handler receives the signal mask in AC; masks
+may be combined when a handler serves more than one signal.
+
+`SIG_CHLD` reports termination of a child process: XR/YR contain the child's
+PID and AC its return code. Only children that terminate while the handler
+mask is set are reported. `SIG_CHLD` can be received but not sent. See also
+link:signals.7.adoc[Signals].
 
 +$6f link:lib6502/signal.1.adoc[signal]:: Install or remove a signal handler.
 +$72 link:lib6502/sendsignal.1.adoc[sendsignal]:: Send a signal to another process.
 
 === MESSAGING
 
-See also link:sendreceive.7.adoc[SEND/RECEIVE].
+The send/receive interface is preliminary and depends on operating-system
+support. The original specification notes that OS/A65's interface is not
+really usable without an MMU and that Lunix does not provide it. See also
+link:sendreceive.7.adoc[SEND/RECEIVE].
 
 +$75 link:lib6502/send.1.adoc[send]:: Send a message to another process.
 +$78 link:lib6502/receive.1.adoc[receive]:: Receive a message.
 
 === ENVIRONMENT AND SYSTEM INFORMATION
 
+The environment is a per-task table of null-terminated ASCII strings. A
+child task inherits its parent's environment. Variables are represented as
+`name=value` strings; the list returned by `getenvp` must not be modified
+directly. The string returned by `getos` contains the operating-system name
+and version, CPU type, architecture type, and library name and version,
+separated by spaces and terminated by a null byte.
+
 +$7b link:lib6502/getenv.1.adoc[getenv]:: Get an environment variable.
 +$7e link:lib6502/putenv.1.adoc[putenv]:: Add, change, or unset an environment variable.
 +$81 link:lib6502/getenvp.1.adoc[getenvp]:: Get the environment variable list.
 +$84 link:lib6502/getos.1.adoc[getos]:: Get operating-system identification.
+
+== o65 Implementation Notes
+
+The o65 format supports undefined references and header options; see
+link:fileformat.html[the file-format specification]. The original lib6502
+specification describes a header option containing the library major and
+minor version, a needed level, and a possible level. The version is a hint
+about the library used to compile the program. The needed level indicates
+which calls must be functional, while the possible level indicates the
+highest range of calls the program may use.
+
+The original specification uses the global `main` address as the program
+entry point, or the start of the text segment if `main` is not present.
+
+The original specification defines these levels:
+
+* Level 1: `fopen` through `chdir`
+* Level 2: `connect` through `accept`
+* Level 3: `malloc` through `mfree`
+* Level 4: `exec` through `getpid`
+* Level 5: `semget` through `receive`
+
+It specifies an `E_LIBLEVEL` error from `forkto` or `exec` if the required
+possible level exceeds the library's level. For example, a program requiring
+file functions but optionally using process calls has needed level 1 and
+possible level 4. These level definitions describe the original specification;
+consult the implementation for supported behavior.
