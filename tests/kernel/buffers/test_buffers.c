@@ -69,6 +69,7 @@ static int exercise(int count, int size)
 		CHECK(call(ADDR, ids[i]) && !(cpu.p & C6502_C) && cpu.x == ids[i]);
 		addr = cpu.a | cpu.y << 8;
 		addresses[ids[i]] = addr;
+		CHECK(addr == pool + ids[i] * size);
 		CHECK(addr >= pool && addr + size <= pool + count * size);
 		CHECK((addr - pool) % size == 0);
 		if (addr < low) low = addr;

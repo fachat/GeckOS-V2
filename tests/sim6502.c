@@ -126,6 +126,8 @@ int sim6502_step(Sim6502 *c)
 	case 0x6e: a = ABS;
 	ror: v = c->mem[a]; c->mem[a] = (v >> 1) | ((c->p & C6502_C) << 7);
 		c->p = (c->p & ~C6502_C) | (v & 1); nz(c, c->mem[a]); break;
+	case 0x0a: v = c->a; c->a <<= 1;
+		c->p = (c->p & ~C6502_C) | (v >> 7); nz(c, c->a); break;
 	case 0x4a: c->p = (c->p & ~C6502_C) | (c->a & 1);
 		c->a >>= 1; nz(c, c->a); break;
 	case 0xaa: LOAD(x, c->a); break;

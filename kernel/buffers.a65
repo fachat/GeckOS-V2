@@ -10,6 +10,7 @@
  *          an invalid ID. The caller must own the buffer while using it.
  * X is preserved by frebuf and bufaddr. Other registers may be clobbered.
  * The pool must fit in the kernel's mapped BSS and address space.
+ * NGBUF_SIZE must be 32, 64, or 128 bytes.
  */
 
 #ifndef NGBUF_NUM
@@ -20,11 +21,10 @@
 #endif
 
 	.assert NGBUF_NUM > 0 && NGBUF_NUM < 128, "NGBUF_NUM must be 1..127"
-	.assert NGBUF_SIZE > 0 && NGBUF_SIZE * NGBUF_NUM < 65536, "invalid buffer pool size"
+	.assert NGBUF_SIZE == 32 || NGBUF_SIZE == 64 || NGBUF_SIZE == 128, "NGBUF_SIZE must be 32, 64, or 128"
 
 	.bss
 ngbuf_used	.dsb NGBUF_NUM
-ngbuf_addr	.dsb 2
 ngbuf_pool	.dsb NGBUF_NUM * NGBUF_SIZE
 	.text
 
@@ -70,24 +70,34 @@ invalid	lda #E_ILLPAR
 &&bufaddr .(
 	cpx #NGBUF_NUM
 	bcs invalid
-	lda #<ngbuf_pool
-	sta ngbuf_addr
-	lda #>ngbuf_pool
-	sta ngbuf_addr+1
 	txa
+	lsr
+#if NGBUF_SIZE <= 64
+	lsr
+#endif
+#if NGBUF_SIZE == 32
+	lsr
+#endif
+	clc
+	adc #>ngbuf_pool
 	tay
-	beq done
-loop	clc
-	lda ngbuf_addr
-	adc #<NGBUF_SIZE
-	sta ngbuf_addr
-	lda ngbuf_addr+1
-	adc #>NGBUF_SIZE
-	sta ngbuf_addr+1
-	dey
-	bne loop
-done	ldy ngbuf_addr+1
-	lda ngbuf_addr
+	txa
+	asl
+	asl
+	asl
+	asl
+	asl
+#if NGBUF_SIZE >= 64
+	asl
+#endif
+#if NGBUF_SIZE == 128
+	asl
+#endif
+	clc
+	adc #<ngbuf_pool
+	bcc done
+	iny
+done
 	clc
 	rts
 invalid	lda #E_ILLPAR

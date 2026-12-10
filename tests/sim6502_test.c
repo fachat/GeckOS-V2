@@ -69,6 +69,16 @@ int main(void)
 		CHECK(!sim6502_step(&c) && c.a == 1);
 	}
 
+	/* ASL sets carry from bit 7 and updates zero and negative flags. */
+	memset(&c, 0, sizeof c);
+	c.pc = 0x200; c.p = C6502_U; c.a = 0x80;
+	c.mem[0x200] = 0x0a; c.mem[0x201] = 0x0a;
+	CHECK(!sim6502_step(&c) && c.a == 0 &&
+		(c.p & C6502_C) && (c.p & C6502_Z) && !(c.p & C6502_N));
+	c.a = 0x40;
+	CHECK(!sim6502_step(&c) && c.a == 0x80 &&
+		!(c.p & C6502_C) && !(c.p & C6502_Z) && (c.p & C6502_N));
+
 	/* BPL branches on a clear negative flag, including backwards offsets. */
 	memset(&c, 0, sizeof c);
 	c.pc = 0x200; c.p = C6502_U;
