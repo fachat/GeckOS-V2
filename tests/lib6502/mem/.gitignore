@@ -2,4 +2,8 @@
 /sim6502_test
 /fixed.bin
 /grow.bin
+/fixed.data
+/grow.data
+/fixed.o65
+/grow.o65
 /libmem-test.inc

@@ -1,4 +1,4 @@
-/* Absolute-address test fixture. External calls are intercepted by the host. */
+/* External calls are intercepted by the host. */
 #define Memstart $6000
 #define LSEM_MEM 1
 #define E_NOMEM <-4
@@ -10,7 +10,6 @@ llock = $fff2
 lunlock = $fff3
 get_zmeminfo = $fff4
 
-* = $2000
 	jmp minit
 	jmp Malloc
 	jmp Mfree
@@ -19,4 +18,4 @@ get_zmeminfo = $fff4
 	jmp bcleanpida
 	jmp get_meminfo_i
 
-#include "libmem-test.inc"
+#include "lib6502/libmem.a65"

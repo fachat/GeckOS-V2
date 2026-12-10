@@ -5,7 +5,7 @@
 #include <string.h>
 
 enum {
-	BASE = 0x2000, HEAP = 0x6000, STOP = 0xffef,
+	DATA = 0x0300, BASE = 0x2000, HEAP = 0x6000, STOP = 0xffef,
 	SBRK = 0xfff0, GETPID = 0xfff1, LOCK = 0xfff2, UNLOCK = 0xfff3,
 	INIT = BASE, MALLOC = BASE + 3, FREE = BASE + 6, REALLOC = BASE + 9,
 	CLEAN = BASE + 12, CLEAN_EXCEPT = BASE + 15,
@@ -20,6 +20,8 @@ typedef struct {
 
 static unsigned char image[2][HEAP - BASE];
 static size_t image_len[2];
+static unsigned char data_image[2][BASE - DATA];
+static size_t data_len[2];
 static int variant;
 static Machine m;
 
@@ -92,6 +94,7 @@ static int setup(int end, int limit)
 {
 	memset(&m, 0, sizeof m);
 	memcpy(m.cpu.mem + BASE, image[variant], image_len[variant]);
+	memcpy(m.cpu.mem + DATA, data_image[variant], data_len[variant]);
 	m.end = end; m.limit = limit; m.pid = 7;
 	return call(INIT, 0, 0, 0);
 }
@@ -328,14 +331,15 @@ static int growth_failures(void)
 	return 1;
 }
 
-static int load(const char *path, int index)
+static int load(const char *path, unsigned char *image, size_t capacity,
+		size_t *length, int allow_empty)
 {
 	FILE *f = fopen(path, "rb");
 	int trailing;
 	if (!f) { perror(path); return 0; }
-	image_len[index] = fread(image[index], 1, sizeof image[index], f);
+	*length = fread(image, 1, capacity, f);
 	trailing = fgetc(f);
-	if (ferror(f) || !image_len[index] || trailing != EOF) {
+	if (ferror(f) || (!allow_empty && !*length) || trailing != EOF) {
 		fprintf(stderr, "%s: invalid or oversized image\n", path);
 		fclose(f); return 0;
 	}
@@ -362,8 +366,12 @@ int main(int argc, char **argv)
 	};
 	unsigned i;
 	int failures = 0;
-	if (argc != 3 || !load(argv[1], 0) || !load(argv[2], 1)) {
-		fprintf(stderr, "usage: %s fixed.bin grow.bin\n", argv[0]);
+	if (argc != 5 ||
+	    !load(argv[1], image[0], sizeof image[0], &image_len[0], 0) ||
+	    !load(argv[2], data_image[0], sizeof data_image[0], &data_len[0], 1) ||
+	    !load(argv[3], image[1], sizeof image[1], &image_len[1], 0) ||
+	    !load(argv[4], data_image[1], sizeof data_image[1], &data_len[1], 1)) {
+		fprintf(stderr, "usage: %s fixed.bin fixed.data grow.bin grow.data\n", argv[0]);
 		return 2;
 	}
 	for (variant = 0; variant < 2; variant++) {
