@@ -44,7 +44,8 @@
  *   SC_CLR             discard buffered data and clear the error byte.
  *   SC_STAT            return the stream status in A.
  *   SC_NUMBYTES        return available buffer slots in A (not bytes used).
- *   SC_RWANZ           return writer count in A, reader count in Y.
+ *   SC_RWCNT           return writer count in A, reader count in Y.
+ *   SC_RWANZ           deprecated alias for SC_RWCNT.
  *   SC_ESTAT           return error byte in Y and SC_STAT result in A.
  *   SC_SSTAT/SC_CSTAT  set/clear error-byte bits selected by Y.
  *   SC_FGPID           set foreground PID from Y if unset or owned by actTask.
@@ -52,7 +53,7 @@
  *   SC_FGSIG           send Y's signal mask to the foreground PID, if set.
  *
  * The implementation sets C for any nonzero A returned by STRCMD, including
- * values from SC_NUMBYTES, SC_RWANZ and SC_SSTAT/SC_CSTAT, not just errors.
+ * values from SC_NUMBYTES, SC_RWCNT and SC_SSTAT/SC_CSTAT, not just errors.
  * SC_FGSIG passes sendsig's A through this same convention and may change X
  * to the foreground PID. Registration counters are bytes and must not overflow.
  * SC_FRE can decrement the writer count even if the reader count is zero.
@@ -441,7 +442,7 @@ frer      lda STRM+S_CNTR,x
 ok1       jmp ok
 
 	  ; -------------
-a6        cmp #SC_RWANZ
+a6        cmp #SC_RWCNT
           bne estat
           ldy STRM+S_CNTR,x
           lda STRM+S_CNTW,x

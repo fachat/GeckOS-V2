@@ -375,9 +375,9 @@ l0d
 	beq sendx
 	cmp #E_SHWM
 	beq sendx
-	lda #SC_RWANZ
+	lda #SC_RWCNT
 	jsr STRCMD
-pha:DB("RWANZ gives "):pla:pha:jsr EHexout:jsr ECrlfout:pla
+pha:DB("RWCNT gives "):pla:pha:jsr EHexout:jsr ECrlfout:pla
 	cmp #0		; number of writing tasks - last packet!
 	bne l0c1
 sendx

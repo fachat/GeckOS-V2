@@ -26,8 +26,17 @@ actTask = $40
 	jmp sig_fgpid
 #else
 	jmp no_internal
+#endif
+	jmp rwcnt
+	jmp rwanz
+#ifdef NO_STREAMS
 no_internal
 	rts
 #endif
+
+rwcnt	lda #SC_RWCNT
+	jmp strcmd
+rwanz	lda #SC_RWANZ
+	jmp strcmd
 
 #include "kernel/streams.a65"

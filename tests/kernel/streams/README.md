@@ -42,7 +42,8 @@ Both enable `UNGETC`.
    check that pushback returns `E_NUL`.
 
 4. **Reader/writer lifecycle** (`lifecycle`): Register an additional reader
-   and writer and check both counts. Close each side incrementally, checking
+   and writer and check both counts with `SC_RWCNT` and its deprecated
+   `SC_RWANZ` alias. Close each side incrementally, checking
    that a buffered byte remains readable after the last writer closes and
    that an empty stream then reports `E_EOF`. Repeated EOF and NUL commands
    return `E_NOTIMP`; writing or checking status with no reader reports
@@ -88,5 +89,5 @@ opcode rejection.
 ## Implementation discrepancies
 
 These are characterization tests, not fixes for differences from the public
-documentation: `SC_NUMBYTES` returns free slots, `SC_RWANZ` returns counts,
-and several commands report nonzero result bytes with carry set.
+documentation: `SC_NUMBYTES` returns free slots and several commands report
+nonzero result bytes with carry set.

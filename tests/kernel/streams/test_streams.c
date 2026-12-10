@@ -11,8 +11,9 @@ enum {
 	INIT = BASE, GETSTR = BASE + 3, FRESTR = BASE + 6,
 	GETC = BASE + 9, PUTC = BASE + 12, UNGETC = BASE + 15,
 	STRCMD = BASE + 18, SIG_FGPID = BASE + 21,
+	RWCNT_ENTRY = BASE + 24, RWANZ_ENTRY = BASE + 27,
 	GET = 0, REG_RD, REG_WR, CLR, EOF_CMD, NUL, FRE, STAT, NUMBYTES,
-	RWANZ, ESTAT, SSTAT, CSTAT, FGPID, FGSIG, GETFGPID,
+	RWCNT, ESTAT, SSTAT, CSTAT, FGPID, FGSIG, GETFGPID,
 	NOTIMP = 255, NOSTR = 251, SFULL = 250, SEMPTY = 249,
 	SHWM = 247, END = 246, NOREADER = 245
 };
@@ -110,7 +111,7 @@ static int allocation(void)
 	CHECK(call(GETSTR, 0, 0, 0x37) && result(NOSTR, 1));
 	CHECK(call(FRESTR, 0, 2, 0x37) && result(0, 0) && c.y == 0x37);
 	CHECK(allocate(2));
-	CHECK(cmd(RWANZ, 2, 0) && result(1, 1) && c.y == 1);
+	CHECK(cmd(RWCNT, 2, 0) && result(1, 1) && c.y == 1);
 	CHECK(call(FRESTR, 0, 4, 0) && result(NOSTR, 1));
 	CHECK(cmd(GET, 99, 0x37) && result(NOSTR, 1));
 	CHECK(cmd(FRE, 1, 0) && result(0, 0));
@@ -164,8 +165,12 @@ static int lifecycle(void)
 	CHECK(setup()); CHECK(allocate(0));
 	CHECK(cmd(REG_RD, 0, 0) && result(0, 0));
 	CHECK(cmd(REG_WR, 0, 0) && result(0, 0));
-	CHECK(cmd(RWANZ, 0, 0) && result(2, 1) && c.y == 2);
+	CHECK(cmd(RWCNT, 0, 0) && result(2, 1) && c.y == 2);
+	CHECK(call(RWCNT_ENTRY, 0, 0, 0) && result(2, 1) && c.y == 2);
+	CHECK(call(RWANZ_ENTRY, 0, 0, 0) && result(2, 1) && c.y == 2);
 	CHECK(cmd(EOF_CMD, 0, 0) && result(0, 0));
+	CHECK(call(RWCNT_ENTRY, 0, 0, 0) && result(1, 1) && c.y == 2);
+	CHECK(call(RWANZ_ENTRY, 0, 0, 0) && result(1, 1) && c.y == 2);
 	CHECK(cmd(NUL, 0, 0) && result(0, 0));
 	CHECK(call(PUTC, 0x42, 0, 0) && result(0x42, 0));
 	CHECK(cmd(EOF_CMD, 0, 0) && result(0, 0));
@@ -178,7 +183,7 @@ static int lifecycle(void)
 	CHECK(call(PUTC, 1, 0, 0) && result(NOREADER, 1));
 	CHECK(cmd(STAT, 0, 0) && result(NOREADER, 1));
 	CHECK(allocate(0));
-	CHECK(cmd(RWANZ, 0, 0) && result(1, 1) && c.y == 1);
+	CHECK(cmd(RWCNT, 0, 0) && result(1, 1) && c.y == 1);
 	CHECK(cmd(SSTAT, 0, 0xff) && result(0xff, 1));
 	CHECK(cmd(FGPID, 0, 7) && result(0, 0));
 	CHECK(call(PUTC, 0x55, 0, 0) && result(0x55, 0));
