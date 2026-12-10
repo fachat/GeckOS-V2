@@ -21,6 +21,72 @@
 
 ****************************************************************************/
 
+/*
+ * Character streams
+ * -----------------
+ * Public calls (see doc/kernel/{GETSTR,FRESTR,GETC,PUTC,UNGETC,STRCMD}.2.adoc):
+ *   GETSTR:          allocate a stream; returns X=stream, A=E_OK.
+ *   FRESTR:          X=stream; release one reader and, if present, one writer.
+ *   GETC:            X=stream; return the next byte in A.
+ *   PUTC, UNGETC:    X=stream, A=byte; append or prepend it.
+ *   STRCMD:          X=stream, A=command, Y=command argument as below.
+ * GETSTR, FRESTR, GETC, PUTC and UNGETC return C clear on success, C set and
+ * A=error on failure. GETC, PUTC, UNGETC and ordinary commands preserve Y;
+ * standard stream aliases are translated to their actual stream number in X.
+ * UNGETC is optional (NEED_UNGETC); NO_STREAMS replaces the public entries
+ * with notimp.
+ *
+ * STRCMD commands:
+ *   SC_GET             allocate as GETSTR (X input ignored).
+ *   SC_FRE             release as FRESTR.
+ *   SC_REG_RD/REG_WR   increment the reader/writer counter.
+ *   SC_EOF/SC_NUL      decrement the writer/reader counter.
+ *   SC_CLR             discard buffered data and clear the error byte.
+ *   SC_STAT            return the stream status in A.
+ *   SC_NUMBYTES        return available buffer slots in A (not bytes used).
+ *   SC_RWANZ           return writer count in A, reader count in Y.
+ *   SC_ESTAT           return error byte in Y and SC_STAT result in A.
+ *   SC_SSTAT/SC_CSTAT  set/clear error-byte bits selected by Y.
+ *   SC_FGPID           set foreground PID from Y if unset or owned by actTask.
+ *   SC_GETFGPID        return foreground PID in Y ($ff means unset).
+ *   SC_FGSIG           send Y's signal mask to the foreground PID, if set.
+ *
+ * The implementation sets C for any nonzero A returned by STRCMD, including
+ * values from SC_NUMBYTES, SC_RWANZ and SC_SSTAT/SC_CSTAT, not just errors.
+ * SC_FGSIG passes sendsig's A through this same convention and may change X
+ * to the foreground PID. Registration counters are bytes and must not overflow.
+ * SC_FRE can decrement the writer count even if the reader count is zero.
+ * Foreground assignment here does not itself restrict GETC.
+ *
+ * Internal entry points (caller must have kernel memory mapped):
+ *   inistream:  no inputs; zero all stream metadata, return C clear, X=S_SLEN,
+ *               A=0. Called during kernel initialization, not interrupt-safe.
+ *   sig_fgpid:  X=physical stream number, A=PID; store the foreground PID.
+ *               No range check, alias translation, mapping or interrupt guard;
+ *               caller must serialize access. X, Y and A are preserved.
+ * Local helpers:
+ *   setstdstr:  X=possibly standard stream; translate via teststd then fall
+ *               through to setstream. setstream accepts a physical X, returns
+ *               C clear and SZEI=buffer address, or C set for X >= ANZSTRM.
+ *               Both clobber A and SZEI; setstream preserves X and Y.
+ *   empty, putnostr and xerr: error exits shared by GETC/PUTC/UNGETC and
+ *               STRCMD; they require the saved processor status on the stack
+ *               and SYR holding the caller's Y. xerr takes A=error, restores
+ *               Y/status, sets C according to A, and switches back via memtask.
+ *
+ * Metadata is stored as six parallel ANZSTRM-byte arrays: input/output indices,
+ * writer/reader counts, out-of-band error bits and foreground PID. Allocation
+ * scans for both counts zero, initializes them to one, resets the ring indices
+ * and error state, and sets PID to $ff. Each ring has 64 bytes; one slot is kept
+ * empty to distinguish full from empty, so usable capacity is 63 bytes.
+ * Indices wrap with S_AMASK. Empty reads return E_SEMPTY while writers exist,
+ * otherwise E_EOF; writes and pushback return E_NUL without readers. SC_STAT
+ * prioritizes no readers, empty/EOF, full, then watermarks: at least 32 bytes
+ * is E_SHWM, otherwise E_OK (the configured low watermark of 1 is unreachable
+ * for a nonempty ring). Stream operations map kernel memory and disable
+ * interrupts around metadata access, restoring the caller's interrupt state.
+ */
+
 /* TODO: make strcmd compares a lookup table */
 
 #ifdef NO_STREAMS	/* embedded kernals probably don't need them */
