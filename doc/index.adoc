@@ -28,7 +28,7 @@ for the 6502. It is preemptive and implements some Unix-like features,
 like 
 link:signals.7.adoc[signals], link:semaphores.7.adoc[semaphores], 
 link:fileformat.html[relocatable fileformat],
-link:lib6502.html[standard library], link:slip.7.adoc[internet support] via
+link:lib6502.7.adoc[standard library], link:slip.7.adoc[internet support] via
 a kind of simplified sockets and last but not least virtual consoles.
 
 It is extremly scalable. Stripped down to the scheduler and interrupt
@@ -42,7 +42,7 @@ The kernel is almost completely hardware independent. All the
 architecture-specific stuff is in a separate subdirectory
 for each architecture.
 
-The link:lib6502.html[lib6502] as standard library allows easy 
+The link:lib6502.7.adoc[lib6502] as standard library allows easy
 access to the system services. Parts of this library are already 
 implemented in another 6502 operating system, Lunix by Daniel Dallmann.
 This way source code compatibility is achieved.
@@ -93,7 +93,7 @@ the different tasks.
 A Task can be a system task like a filesystem driver (like *fsiec(8)* or *fsdev(8)*),
 or user space tasks like *lsh(1)* or *lmon(1)*. File commands like *ls(1)* or *mkdir(1)*,
 and filters like *wc(1)*, *hexdump(1)* etc are implemented as separate tasks.
-Userspace programs usually use the link:lib6502.html[Lib6502] as mediator between
+Userspace programs usually use the link:lib6502.7.adoc[Lib6502] as mediator between
 application and kernel.
 
 For more information please see the (older but still useful) description in
@@ -126,7 +126,7 @@ For current ports, please look at
 == Development
 For the development of OS/A65 programs there are two possibilities:
 
-* link:lib6502.html[lib6502] with the link:fileformat.html[o65 file format]
+* link:lib6502.7.adoc[lib6502] with the link:fileformat.html[o65 file format]
 This allows source compatibility (to some degree) with Lunix, as
 well as that the program runs on all supported platforms.
 lib6502 programs are simply assembled with my xa65 crossassembler with the
@@ -150,7 +150,7 @@ link:build.7.adoc[Build].
 
 * https://github.com/fachat/GeckOS-V2[GeckOS source repository]
 * link:../RELEASE.adoc[Release Notes]
-* link:lib6502.html[lib6502] description
+* link:lib6502.7.adoc[lib6502] description
 * link:filesystems.7.adoc[filesystem interface]
 * link:README[README] that comes with the binary.
 * The list of known bugs is maintained on https://github.com/fachat/GeckOS-V2/issues?q=is%3Aissue+is%3Aopen+label%3Abug[github bug tracker].
