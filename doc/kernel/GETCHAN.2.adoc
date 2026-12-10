@@ -1,0 +1,42 @@
+= GETCHAN(2)
+:doctype: manpage
+
+== NAME
+GETCHAN - allocate a channel
+
+== SYNOPSIS
+Input:: none
+Call::
+	jsr GETCHAN
+Output::
+	* C=0
+		** AC - E_OK
+		** XR - new channel number
+	* C=1
+		** AC - error code
+
+YR is preserved.
+
+== DESCRIPTION
+Allocates a channel and a kernel ring buffer. The channel initially has one
+reader and one writer, and its send and receive buffer records refer to the
+same kernel buffer. The buffer starts empty and has room for `NGBUF_SIZE-1`
+bytes. `NGBUF_SIZE` defaults to 64; the implemented sizes are 32, 64 and 128.
+
+The channel API is available when the kernel is built with `NEED_NGBUFFERS`.
+`NGCHAN_NUM` sets the number of channels (default 8, range 1..127);
+`NGBUF_NUM` sets the number of kernel buffers (default 12).
+The number of simultaneously allocated channels is limited by both pools.
+`SC_GET` in link:CHANCMD.2.adoc[CHANCMD(2)] performs the same operation.
+Channel numbers are not resolved through the standard-stream aliases used by
+the streams API.
+
+== RETURN CODES
+E_NOSTR:: no free channel
+E_NOMEM:: no free kernel buffer
+
+== SEE ALSO
+link:FRECHAN.2.adoc[FRECHAN(2)],
+link:CPUT.2.adoc[CPUT(2)],
+link:CGET.2.adoc[CGET(2)],
+link:CHANCMD.2.adoc[CHANCMD(2)]

@@ -1,0 +1,31 @@
+= CGET(2)
+:doctype: manpage
+
+== NAME
+CGET - get a byte from a channel
+
+== SYNOPSIS
+Input::
+	* XR - channel number
+Call::
+	jsr CGET
+Output::
+	* C=0, AC - byte read
+	* C=1, AC - error code
+
+XR and YR are preserved.
+
+== DESCRIPTION
+Reads one byte from the receive buffer without blocking. An empty buffer
+returns immediately; it does not trigger a transfer from a sender.
+
+== RETURN CODES
+E_ILLPAR:: invalid or released channel
+E_SEMPTY:: receive buffer is empty and writers remain
+E_EOF:: receive buffer is empty and no writers remain
+
+== SEE ALSO
+link:GETCHAN.2.adoc[GETCHAN(2)],
+link:FRECHAN.2.adoc[FRECHAN(2)],
+link:CPUT.2.adoc[CPUT(2)],
+link:CHANCMD.2.adoc[CHANCMD(2)]

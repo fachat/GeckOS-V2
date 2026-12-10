@@ -1,0 +1,35 @@
+= CPUT(2)
+:doctype: manpage
+
+== NAME
+CPUT - put a byte into a channel
+
+== SYNOPSIS
+Input::
+	* AC - byte to write
+	* XR - channel number
+Call::
+	jsr CPUT
+Output::
+	* C=0, AC - byte written
+	* C=1, AC - error code
+
+XR and YR are preserved.
+
+== DESCRIPTION
+Writes one byte without blocking. For the kernel-owned receive buffer created
+by `GETCHAN`, the byte is written directly into that buffer. If the receive
+buffer is task-owned, the implementation instead writes into the send buffer.
+Setting task-owned buffers and transferring data between them are not yet
+implemented (`CBUF`, `CPUSH` and `CPULL` are unavailable).
+
+== RETURN CODES
+E_ILLPAR:: invalid or released channel
+E_NUL:: channel has no readers
+E_SFULL:: selected buffer is full
+
+== SEE ALSO
+link:GETCHAN.2.adoc[GETCHAN(2)],
+link:FRECHAN.2.adoc[FRECHAN(2)],
+link:CGET.2.adoc[CGET(2)],
+link:CHANCMD.2.adoc[CHANCMD(2)]

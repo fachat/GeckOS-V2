@@ -1,0 +1,78 @@
+= CHANCMD(2)
+:doctype: manpage
+
+== NAME
+CHANCMD - execute a channel command
+
+== SYNOPSIS
+Input::
+	* AC - command
+	* XR - channel number, except for `SC_GET`
+	* YR - command parameter, where applicable
+Call::
+	jsr CHANCMD
+Output::
+	* C=0 - success; AC and YR depend on the command
+	* C=1 - AC contains an error or status code
+
+YR is preserved except for `SC_NUMBYTES`, `SC_RWCNT`, `SC_ESTAT` and
+`SC_GETFGPID`. XR may be modified; in particular, `SC_GET` returns the new
+channel in XR.
+
+== DESCRIPTION
+Commands use the `SC_*` constants in link:../../include/kdefs.i65[kdefs.i65].
+Except where noted below, successful commands return `E_OK` in AC.
+
+SC_GET (0):: Allocate a channel, as in link:GETCHAN.2.adoc[GETCHAN(2)].
+SC_REG_RD (1):: Increment the reader count.
+SC_REG_WR (2):: Increment the writer count.
+SC_CLR (3):: Empty both buffer records and clear the error state.
+SC_EOF (4):: Decrement the writer count.
+SC_NUL (5):: Decrement the reader count.
+SC_FRE (6):: Release a reader and writer, as in link:FRECHAN.2.adoc[FRECHAN(2)].
+SC_STAT (7):: Return the channel status in AC. `E_OK` has C=0; the other
+statuses below have C=1.
+SC_NUMBYTES (8):: Return the number of bytes in the receive buffer, low byte
+in AC and high byte in YR, with C=0.
+SC_RWCNT (9):: Return the writer count in AC and the reader count in YR, with
+C=0. `SC_RWANZ` is a deprecated alias.
+SC_ESTAT (10):: Return the error-state byte in YR and the `SC_STAT` result
+in AC and C.
+SC_SSTAT (11):: Set the error-state bits specified in YR.
+SC_CSTAT (12):: Clear the error-state bits specified in YR.
+SC_FGPID (13):: Set the foreground PID to YR only if no PID is attached or
+the current task is the attached PID. Otherwise the request is ignored.
+SC_FGSIG (14):: Send the signal mask in YR to the foreground PID. If none is
+attached, return `E_OK`; otherwise return the result of
+link:SENDSIG.2.adoc[SENDSIG(2)].
+SC_GETFGPID (15):: Return the foreground PID in YR, or `$ff` if none is
+attached.
+
+Reader and writer counts start at one. Decrementing the last reader or writer
+releases the channel only when both counts become zero. Incrementing a count
+already at 255, decrementing a zero count, or requesting an unsupported command
+returns `E_NOTIMP`. See `FRECHAN` for the partial effect possible on an error.
+
+`SC_STAT` reports, in priority order: `E_NUL` if there are no readers;
+`E_EOF` or `E_SEMPTY` if the receive buffer is empty, depending on whether
+writers remain; `E_SFULL` if the buffer selected by `CPUT` is full; otherwise
+`E_OK`. It does not report stream watermarks.
+
+The error-state bits are `SCE_PULL`, `SCE_PUSH`, `SCE_BRK`, `SCE_RERRM`,
+and `SCE_WERRM`, defined in `kdefs.i65`.
+
+== RETURN CODES
+E_ILLPAR:: invalid or released channel, except for `SC_GET`
+E_NOSTR:: `SC_GET` found no free channel
+E_NOMEM:: `SC_GET` found no free kernel buffer
+E_NOTIMP:: unsupported command or invalid counter operation
+
+`SC_STAT` and `SC_ESTAT` return the status codes described above. `SC_FGSIG`
+can also return an error from `SENDSIG`.
+
+== SEE ALSO
+link:GETCHAN.2.adoc[GETCHAN(2)],
+link:FRECHAN.2.adoc[FRECHAN(2)],
+link:CPUT.2.adoc[CPUT(2)],
+link:CGET.2.adoc[CGET(2)],
+link:STRCMD.2.adoc[STRCMD(2)]

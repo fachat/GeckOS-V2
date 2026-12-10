@@ -55,6 +55,19 @@ link:streams.7.adoc[Streams].
 
 +$18	link:kernel/STRCMD.2.adoc[STRCMD]::	executes a stream command. 
 
+=== CHANNEL HANDLING
+These calls are available in kernels built with `NEED_NGBUFFERS`.
+
++$6f	link:kernel/GETCHAN.2.adoc[GETCHAN]:: Allocate a channel.
+
++$72	link:kernel/FRECHAN.2.adoc[FRECHAN]:: Release a channel reader and writer.
+
++$75	link:kernel/CPUT.2.adoc[CPUT]:: Write a byte to a channel.
+
++$78	link:kernel/CGET.2.adoc[CGET]:: Read a byte from a channel.
+
++$7b	link:kernel/CHANCMD.2.adoc[CHANCMD]:: Execute a channel command.
+
 === DEVICE HANDLING
 Device handling is further described in section
 link:devices.7.adoc[Devices].

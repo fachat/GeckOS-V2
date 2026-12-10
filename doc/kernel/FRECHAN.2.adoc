@@ -1,0 +1,34 @@
+= FRECHAN(2)
+:doctype: manpage
+
+== NAME
+FRECHAN - release a reader and writer of a channel
+
+== SYNOPSIS
+Input::
+	* XR - channel number
+Call::
+	jsr FRECHAN
+Output::
+	* C=0, AC=E_OK - success
+	* C=1, AC - error code
+
+YR is preserved. XR may be modified.
+
+== DESCRIPTION
+Equivalent to `CHANCMD` with `SC_FRE`: decrement the writer count if it is
+nonzero, then decrement the reader count. When both counts reach zero, the
+channel and its kernel buffer are released.
+
+If the reader count is already zero, the call returns `E_NOTIMP`, even if it
+has just decremented the writer count and released the channel.
+
+== RETURN CODES
+E_ILLPAR:: invalid or released channel
+E_NOTIMP:: reader count was already zero
+
+== SEE ALSO
+link:GETCHAN.2.adoc[GETCHAN(2)],
+link:CPUT.2.adoc[CPUT(2)],
+link:CGET.2.adoc[CGET(2)],
+link:CHANCMD.2.adoc[CHANCMD(2)]
