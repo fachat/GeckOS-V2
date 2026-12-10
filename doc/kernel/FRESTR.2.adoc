@@ -17,6 +17,9 @@ Output::
 NOTE: XR and YR are not modified (except STDIO streams return true stream number)
 
 == DESCRIPTION
+When `NEED_NGBUFFERS` is enabled, this entry uses
+link:FRECHAN.2.adoc[FRECHAN(2)] after resolving standard-stream aliases.
+
 Decreases read and write task counter, thus freeing the
 stream, if both result in zero. parameter: stream number in x
 

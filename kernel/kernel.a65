@@ -113,7 +113,9 @@ KENV=*
 
 STREAMS=*
 #print STREAMS
+#ifndef NEED_NGBUFFERS
 #include  "kernel/streams.a65"
+#endif
 ;STREAMS_LEN=*-STREAMS
 ;#print STREAMS_LEN
 

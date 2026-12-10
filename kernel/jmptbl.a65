@@ -100,12 +100,21 @@ jmp preset
 jmp enmem
 jmp setblk
 
-jmp getstr    
+#ifdef NEED_NGBUFFERS
+jmp getchan
+jmp legacy_frechan
+jmp legacy_cput
+jmp legacy_cget
+jmp legacy_ungetc
+jmp legacy_chancmd
+#else
+jmp getstr
 jmp frestr
 jmp putc
 jmp getc
 jmp ungetc
 jmp strcmd
+#endif
 
 jmp devcmd
 

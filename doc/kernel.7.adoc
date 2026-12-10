@@ -57,6 +57,12 @@ link:streams.7.adoc[Streams].
 
 === CHANNEL HANDLING
 These calls are available in kernels built with `NEED_NGBUFFERS`.
+In that configuration the stream jump-table entries use channels instead of
+the original stream module. Legacy stream calls translate standard-stream
+aliases; the channel calls take channel numbers directly. `UNGETC` remains
+available when `NEED_UNGETC` is enabled. Channel command results differ from
+`STRCMD`, notably `SC_NUMBYTES` returns used bytes in AC/YR, and channel
+status has no watermarks; see link:kernel/CHANCMD.2.adoc[CHANCMD(2)].
 
 +$6f	link:kernel/GETCHAN.2.adoc[GETCHAN]:: Allocate a channel.
 

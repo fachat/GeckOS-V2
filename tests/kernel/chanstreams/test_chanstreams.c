@@ -7,10 +7,17 @@
 /* The streams test suite, ported to the channel API (4 channels, 64-byte ring buffers). */
 enum {
 	BASE = 0x2000, BSS = 0x4000, STOP = 0xffef,
-	MEMSYS = 0xfff0, MEMTASK = 0xfff1, SENDSIG = 0xfff3,
+	MEMSYS = 0xfff0, MEMTASK = 0xfff1, TESTSTD = 0xfff2, SENDSIG = 0xfff3,
+	NOTIMP_ENTRY = 0xfff4,
 	INIBUF = BASE, INICHAN = BASE + 3, GETCHAN = BASE + 6,
 	FRECHAN = BASE + 9, CPUT = BASE + 12, CGET = BASE + 15,
 	CHANCMD = BASE + 18,
+	TABLE = BASE + 31, OLD_GETSTR = TABLE + 9, OLD_FRESTR = TABLE + 12,
+	OLD_PUTC = TABLE + 15, OLD_GETC = TABLE + 18,
+	OLD_UNGETC = TABLE + 21, OLD_STRCMD = TABLE + 24,
+	NEW_GETCHAN = TABLE + 0x6f, NEW_FRECHAN = TABLE + 0x72,
+	NEW_CPUT = TABLE + 0x75, NEW_CGET = TABLE + 0x78,
+	NEW_CHANCMD = TABLE + 0x7b, SIG_FGPID = TABLE + 0x7e,
 	GET = 0, REG_RD, REG_WR, CLR, EOF_CMD, NUL, FRE, STAT, NUMBYTES,
 	RWCNT, ESTAT, SSTAT, CSTAT, FGPID, FGSIG, GETFGPID,
 	NOTIMP = 255, ILLPAR = 253, NOCHAN = 251, SFULL = 250, SEMPTY = 249,
@@ -44,6 +51,14 @@ static int call(int entry, int a, int x, int y)
 		case MEMTASK:
 			if (mapped != 1) fault = 1;
 			mapped--;
+			sim6502_rts(&c); break;
+		case TESTSTD:
+			if (!mapped || !(c.p & C6502_I)) fault = 1;
+			if (c.x == 0xfd) c.x = 1;
+			c.a = 0xaa; c.y = 0xbb;
+			sim6502_rts(&c); break;
+		case NOTIMP_ENTRY:
+			c.a = NOTIMP; c.p |= C6502_C;
 			sim6502_rts(&c); break;
 		case SENDSIG:
 			if (!mapped || !(c.p & C6502_I) || !(c.p & C6502_C))
@@ -261,20 +276,63 @@ static int foreground(void)
 	return 1;
 }
 
+static int jump_table(void)
+{
+	int i;
+	CHECK(setup());
+	CHECK(call(OLD_GETSTR, 0, 0xfd, 0x33) && result(0, 0) && c.x == 0);
+	CHECK(call(NEW_GETCHAN, 0, 0, 0x33) && result(0, 0) && c.x == 1);
+	CHECK(call(OLD_PUTC, 0x42, 0xfd, 0x33) && result(0x42, 0) &&
+		c.x == 1 && c.y == 0x33);
+	CHECK(call(NEW_CGET, 0, 1, 0x33) && result(0x42, 0));
+	CHECK(call(NEW_CPUT, 0x55, 1, 0) && result(0x55, 0));
+	CHECK(call(OLD_GETC, 0, 0xfd, 0x33) && result(0x55, 0) &&
+		c.x == 1 && c.y == 0x33);
+	CHECK(call(OLD_STRCMD, SSTAT, 0xfd, 0x23) && result(0, 0) && c.y == 0x23);
+	CHECK(call(NEW_CHANCMD, ESTAT, 1, 0) && result(SEMPTY, 1) && c.y == 0x23);
+	CHECK(call(OLD_STRCMD, GET, 0xfd, 0x33) && result(0, 0) && c.x == 2);
+	CHECK(call(SIG_FGPID, 8, 1, 0x55) && c.a == 8 && c.x == 1 && c.y == 0x55);
+	CHECK(call(OLD_STRCMD, GETFGPID, 0xfd, 0) && result(0, 0) && c.y == 8);
+	CHECK(call(SIG_FGPID, 9, 0xff, 0x55) && c.a == 9 && c.x == 0xff && c.y == 0x55);
+	CHECK(call(NEW_CHANCMD, GETFGPID, 1, 0) && result(0, 0) && c.y == 8);
+
+	for (i = 0; i < 63; i++)
+		CHECK(call(OLD_UNGETC, i, 0xfd, 0x33) && result(i, 0) && c.y == 0x33);
+	CHECK(call(OLD_UNGETC, 0xff, 0xfd, 0) && result(SFULL, 1));
+	for (i = 62; i >= 0; i--)
+		CHECK(call(OLD_GETC, 0, 0xfd, 0) && result(i, 0));
+	CHECK(call(OLD_GETC, 0, 0xfd, 0) && result(SEMPTY, 1));
+	CHECK(call(OLD_STRCMD, NUL, 0xfd, 0) && result(0, 0));
+	CHECK(call(OLD_UNGETC, 1, 0xfd, 0) && result(NOREADER, 1));
+	CHECK(call(OLD_STRCMD, REG_RD, 0xfd, 0) && result(0, 0));
+	CHECK(call(OLD_FRESTR, 0, 0xfd, 0) && result(0, 0));
+	CHECK(call(NEW_CGET, 0, 1, 0) && result(ILLPAR, 1));
+	CHECK(call(NEW_FRECHAN, 0, 0, 0) && result(0, 0));
+	initial_i = C6502_I;
+	CHECK(call(OLD_UNGETC, 0x77, 2, 0) && result(0x77, 0));
+	CHECK(call(OLD_GETC, 0, 2, 0) && result(0x77, 0));
+	return 1;
+}
+
 int main(int argc, char **argv)
 {
 	static const struct { const char *name; int (*run)(void); } tests[] = {
 		{"allocation and reuse", allocation}, {"FIFO and wraparound", fifo_and_wrap},
 		{"reader/writer lifecycle", lifecycle},
 		{"commands and status", commands}, {"foreground and signals", foreground},
-		{"mixed operations", sequence}
+		{"mixed operations", sequence}, {"jump table routing", jump_table}
 	};
 	unsigned i;
 	int failures = 0;
 	FILE *f;
-	if (argc != 2 || !(f = fopen(argv[1], "rb"))) return 2;
+	if ((argc != 2 && argc != 3) || !(f = fopen(argv[1], "rb"))) return 2;
 	image_len = fread(image, 1, sizeof image, f);
 	fclose(f);
+	if (argc == 3) {
+		if (strcmp(argv[2], "noungetc")) return 2;
+		return !(setup() && allocate(0) &&
+			call(OLD_UNGETC, 1, 0, 0) && result(NOTIMP, 1));
+	}
 	for (i = 0; i < sizeof tests / sizeof tests[0]; i++) {
 		int ok = tests[i].run();
 		printf("%s %s\n", ok ? "PASS" : "FAIL", tests[i].name);

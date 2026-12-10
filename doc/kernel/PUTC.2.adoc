@@ -20,6 +20,9 @@ Output::
 NOTE: XR and YR are not modified (except STDIO streams return true stream number)
 
 == DESCRIPTION
+When `NEED_NGBUFFERS` is enabled, this entry uses
+link:CPUT.2.adoc[CPUT(2)] after resolving standard-stream aliases.
+
 Puts a byte on the stream. parameter: stream number in x,
 data byte in a. returns errorcode in a
 

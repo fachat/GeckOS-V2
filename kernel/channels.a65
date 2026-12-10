@@ -434,10 +434,31 @@ cstat	ldy chyr
 	cmp #1
 	jmp memtask
 
+; Legacy stream calls translate standard-stream aliases while kernel memory
+; is mapped. teststd destroys A and Y.
+legacy_translate .(
+	pha
+	tya
+	pha
+	jsr teststd
+	pla
+	tay
+	pla
+	rts
+	.)
+
+&legacy_cput
+	jsr memsys
+	php
+	sei
+	jsr legacy_translate
+	jmp cput_mapped
+
 &&cput	.(
 	jsr memsys
 	php
 	sei
+&cput_mapped
 	sty chyr
 	sta chac
 	jsr setchan
@@ -459,10 +480,18 @@ full	lda #E_SFULL
 badchan	lda #E_ILLPAR
 	jmp cerr
 
+&legacy_cget
+	jsr memsys
+	php
+	sei
+	jsr legacy_translate
+	jmp cget_mapped
+
 &&cget	.(
 	jsr memsys
 	php
 	sei
+&cget_mapped
 	sty chyr
 	jsr setchan
 	bcs badchan
@@ -480,6 +509,108 @@ empt1	lda #E_SEMPTY
 	jmp cerr
 	.)
 
+; Pushback is provided only for the legacy stream entry point.
+#ifdef NEED_UNGETC
+&legacy_ungetc .(
+	jsr memsys
+	php
+	sei
+	jsr legacy_translate
+	sty chyr
+	sta chac
+	jsr setchan
+	bcc valid
+	jmp badchan
+valid	ldy #CH_CNTR
+	lda (chptr),y
+	bne reader
+	lda #E_NUL
+	jmp cerr
+reader	lda #CH_RECV
+	jsr setb
+	ldy #CB_RD
+	lda (bptr),y
+	sta chnew
+	iny
+	lda (bptr),y
+	sta chnew+1
+	ldy #CB_ADDR
+	lda (bptr),y
+	cmp chnew
+	bne decptr
+	iny
+	lda (bptr),y
+	cmp chnew+1
+	bne decptr
+	ldy #CB_END
+	lda (bptr),y
+	sta chnew
+	iny
+	lda (bptr),y
+	sta chnew+1
+decptr	sec
+	lda chnew
+	sbc #1
+	sta chnew
+	lda chnew+1
+	sbc #0
+	sta chnew+1
+	ldy #CB_WR
+	lda (bptr),y
+	cmp chnew
+	bne store
+	iny
+	lda (bptr),y
+	cmp chnew+1
+	bne store
+	lda #E_SFULL
+	jmp cerr
+store	ldy #CB_RD
+	lda chnew
+	sta (bptr),y
+	sta chbuf
+	iny
+	lda chnew+1
+	sta (bptr),y
+	sta chbuf+1
+	ldy #0
+	lda chac
+	sta (chbuf),y
+	jmp cretv
+	.)
+#else
+&legacy_ungetc = notimp
+#endif
+
+; Called with kernel memory mapped and serialized, as in streams.a65.
+&sig_fgpid .(
+	cpx #NGCHAN_NUM
+	bcs done
+	sta chac
+	tya
+	pha
+	jsr setptr
+	ldy #CH_FGPID
+	lda chac
+	sta (chptr),y
+	pla
+	tay
+	lda chac
+done
+	rts
+	.)
+
+&legacy_frechan
+	lda #SC_FRE
+&legacy_chancmd
+	jsr memsys
+	php
+	sei
+	cmp #SC_GET
+	beq chancmd_mapped
+	jsr legacy_translate
+	jmp chancmd_mapped
+
 &&getchan lda #SC_GET
 	.byt $2c
 &&frechan lda #SC_FRE
@@ -488,13 +619,16 @@ empt1	lda #E_SEMPTY
 	jsr memsys
 	php
 	sei
+&chancmd_mapped
 	sty chyr
 	cmp #SC_GET
 	bne a0
 	jmp findnew
 a0	sta chac
 	jsr setchan
-	bcs badchan
+	bcc valid
+	jmp badchan
+valid
 	ldy chyr
 	lda chac
 

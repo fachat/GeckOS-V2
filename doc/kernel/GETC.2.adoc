@@ -19,6 +19,9 @@ Output::
 NOTE: XR and YR are not modified (except STDIO streams return true stream number)
 
 == DESCRIPTION
+When `NEED_NGBUFFERS` is enabled, this entry uses
+link:CGET.2.adoc[CGET(2)] after resolving standard-stream aliases.
+
 Get a byte from the stream. parameter: stream number in x,
 returns data byte in a (with carry=0) or error code 
 (carry=1)

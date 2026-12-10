@@ -113,8 +113,10 @@ prgstart  /* get system speed */
           jsr inidev
 #endif
 
+#ifndef NEED_NGBUFFERS
 #ifndef NO_STREAMS
           jsr inistream 
+#endif
 #endif
 
 #ifdef NEED_NGBUFFERS

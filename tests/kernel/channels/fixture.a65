@@ -2,7 +2,9 @@
 
 memsys = $fff0
 memtask = $fff1
+teststd = $fff2
 sendsig = $fff3
+notimp = $fff4
 actTask = $40
 
 	jmp inibuf

@@ -19,6 +19,9 @@ Output::
 NOTE: YR is not modified
 
 == DESCRIPTION
+When `NEED_NGBUFFERS` is enabled, this entry calls
+link:GETCHAN.2.adoc[GETCHAN(2)] instead of the original stream implementation.
+
 Get a free stream. increase read and write task counter,
 returns stream number in x
 

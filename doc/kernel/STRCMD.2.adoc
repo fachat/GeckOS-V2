@@ -26,6 +26,11 @@ Output::
 NOTE: XR and YR are not modified (except STDIO streams return true stream number, and YR is modified for SC_RWCNT)
 
 == DESCRIPTION
+When `NEED_NGBUFFERS` is enabled, this entry uses
+link:CHANCMD.2.adoc[CHANCMD(2)] after resolving standard-stream aliases
+(except for `SC_GET`). Channel command results and status differ from the
+stream implementation described below.
+
 Executes a stream command. parameter: stream number in x,
 stream command in a, returns error code in a.
 

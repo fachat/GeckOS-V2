@@ -1,8 +1,16 @@
 #include "include/kdefs.i65"
 
+#define NEED_NGBUFFERS
+#ifndef DISABLE_UNGETC
+#define NEED_UNGETC
+#endif
+#define SYSTEM
+
 memsys = $fff0
 memtask = $fff1
+teststd = $fff2
 sendsig = $fff3
+notimp = $fff4
 actTask = $40
 
 	jmp inibuf
@@ -17,6 +25,41 @@ actTask = $40
 	.word fixture_nchan
 	.word fixture_nbuf
 	.word fixture_size
+
+OSA2KERNEL = *
+#include "kernel/jmptbl.a65"
+	jmp sig_fgpid
+
+preset = notimp
+enmem = notimp
+setblk = notimp
+devcmd = notimp
+fork = notimp
+kterm = notimp
+kkill = notimp
+kyield = notimp
+forkt = notimp
+sbrk = notimp
+getinfo2 = notimp
+kdup = notimp
+getsem = notimp
+fresem = notimp
+kpsem = notimp
+kvsem = notimp
+ksend = notimp
+kreceive = notimp
+setsig = notimp
+tdup = notimp
+xreceive = notimp
+setnmi = notimp
+ctrlnmi = notimp
+kgetpid = notimp
+slock = notimp
+renice = notimp
+checkchld = notimp
+setinfo = notimp
+locksem = notimp
+jobcmd = notimp
 
 #include "kernel/buffers.a65"
 #include "kernel/channels.a65"

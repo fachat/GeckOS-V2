@@ -20,6 +20,10 @@ Output::
 NOTE: XR and YR are not modified (except STDIO streams return true stream number)
 
 == DESCRIPTION
+When `NEED_NGBUFFERS` is enabled, this entry prepends a byte to the channel
+receive buffer after resolving standard-stream aliases. It remains optional
+and requires `NEED_UNGETC`.
+
 Gives byte from stream back. parameter: stream number in x,
 data byte in a, returns error code in a
 
