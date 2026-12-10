@@ -215,6 +215,7 @@ static int realloc_shrink(void)
 	a = alloc(300); CHECK(a > 0);
 	for (i = 0; i < 300; i++) m.cpu.mem[a + i] = i ^ (i >> 8);
 	b = resize(a, 80); CHECK(b == a);
+	/* For i < 80, the original pattern i ^ (i >> 8) equals i. */
 	for (i = 0; i < 80; i++) CHECK(m.cpu.mem[b + i] == (unsigned char)i);
 	CHECK(alloc(200) > 0); CHECK(heap_ok());
 	return 1;
