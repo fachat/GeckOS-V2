@@ -576,7 +576,14 @@ nosig	  ldx threadTab + TH_TASK,y
 	  ; note if we have tasks waiting for signals
 	  cmp #TTS_PAUSE
 	  bne nopause
-	  inc countPaused
+	  ; countPaused is only tested for zero/non-zero below, so
+	  ; set it by rotating the carry into it (which is set
+	  ; on a BEQ condition after CMP)
+	  ; Note that this is not idempotent, but does not wrap
+	  ; either, avoiding any spurious HE_TASK resets due
+	  ; to wrap-around to zero
+	  ror countPaused
+cpok
 	  ; check if task is allowed to run
 nopause	  cmp #TTS_RUN
 	  bne next
