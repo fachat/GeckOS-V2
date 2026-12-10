@@ -1,0 +1,117 @@
+/*
+ * Internal kernel buffer pool. Call inibuf at startup with kernel memory
+ * mapped. All entry points require kernel memory to remain mapped.
+ *
+ * getbuf:  C=0, X=buffer ID; C=1, A=E_NOMEM if exhausted.
+ * frebuf:  X=buffer ID; C=0 on success; C=1, A=E_ILLPAR for an invalid
+ *          or already free ID.
+ * bufaddr: X=buffer ID; C=0, A/Y=low/high address; C=1, A=E_ILLPAR for
+ *          an invalid ID. The caller must own the buffer while using it.
+ * X is preserved by frebuf and bufaddr. Other registers may be clobbered.
+ * The pool must fit in the kernel's mapped BSS and address space.
+ */
+
+#ifndef NGBUF_NUM
+#define NGBUF_NUM 12
+#endif
+#ifndef NGBUF_SIZE
+#define NGBUF_SIZE 64
+#endif
+
+	.assert NGBUF_NUM > 0 && NGBUF_NUM < 257, "NGBUF_NUM must be 1..256"
+	.assert NGBUF_SIZE > 0 && NGBUF_SIZE * NGBUF_NUM < 65536, "invalid buffer pool size"
+
+	.bss
+ngbuf_used	.dsb NGBUF_NUM
+ngbuf_addr	.dsb 2
+ngbuf_pool	.dsb NGBUF_NUM * NGBUF_SIZE
+	.text
+
+&inibuf .(
+	php
+	sei
+	ldx #0
+	lda #0
+loop	sta ngbuf_used,x
+	inx
+	cpx #<NGBUF_NUM
+	bne loop
+	plp
+	clc
+	rts
+	.)
+
+&&getbuf .(
+	php
+	sei
+	ldx #0
+loop	lda ngbuf_used,x
+	beq found
+	inx
+	cpx #<NGBUF_NUM
+	bne loop
+	plp
+	lda #E_NOMEM
+	sec
+	rts
+found	lda #1
+	sta ngbuf_used,x
+	plp
+	clc
+	rts
+	.)
+
+&&frebuf .(
+	php
+	sei
+#if NGBUF_NUM < 256
+	cpx #NGBUF_NUM
+	bcs invalid
+#endif
+	lda ngbuf_used,x
+	beq invalid
+	lda #0
+	sta ngbuf_used,x
+	plp
+	clc
+	rts
+invalid	plp
+	lda #E_ILLPAR
+	sec
+	rts
+	.)
+
+&&bufaddr .(
+#if NGBUF_NUM < 256
+	cpx #NGBUF_NUM
+	bcs invalid
+#endif
+	php
+	sei
+	lda #<ngbuf_pool
+	sta ngbuf_addr
+	lda #>ngbuf_pool
+	sta ngbuf_addr+1
+	txa
+	tay
+	beq done
+loop	clc
+	lda ngbuf_addr
+	adc #<NGBUF_SIZE
+	sta ngbuf_addr
+	lda ngbuf_addr+1
+	adc #>NGBUF_SIZE
+	sta ngbuf_addr+1
+	dey
+	bne loop
+done	ldy ngbuf_addr+1
+	lda ngbuf_addr
+	plp
+	clc
+	rts
+#if NGBUF_NUM < 256
+invalid	lda #E_ILLPAR
+	sec
+	rts
+#endif
+	.)

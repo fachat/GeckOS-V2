@@ -1,0 +1,14 @@
+#include "include/kdefs.i65"
+
+	jmp inibuf
+	jmp getbuf
+	jmp frebuf
+	jmp bufaddr
+	.word ngbuf_pool
+	.word fixture_count
+	.word fixture_size
+
+#include "kernel/buffers.a65"
+
+fixture_count = NGBUF_NUM
+fixture_size = NGBUF_SIZE
