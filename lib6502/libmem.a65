@@ -479,15 +479,15 @@ large			; call malloc...
 	rts
 found			; new address in p1
 	pla		; old address in p2
-	sta p2
-	pla
 	sta p2+1
+	pla
+	sta p2
 	ldy #LM_LEN	; length of data to copy to p3
 	lda (p2),y
 	sta p3
 	iny
 	lda (p2),y
-	sta p3
+	sta p3+1
 
 	clc	
 	lda p1
@@ -518,18 +518,18 @@ l1			; decrease number to copy
 	dec p3+1
 l2	dec p3
 	lda p3
-	ora p3
+	ora p3+1
 	bne loop
 
 	clc
 	jsr free	; p1 is preserved, p2 is freed
 	
 	lda p1
-	sec
-	sbc #LM_SLEN
+	clc
+	adc #LM_SLEN
 	pha
 	lda p1+1
-	sbc #0
+	adc #0
 	tay
 	
 	lda #LSEM_MEM
