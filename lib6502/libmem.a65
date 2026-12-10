@@ -176,7 +176,6 @@ end	; no block found. p1 points to last valid one, used or not
 	adc p1		; plus base for buffer (p1)
 	sta p3		; store in p3
 	lda p2+1
-	clc
 	adc p1+1
 	sta p3+1
 	bcs failx	; overflow
