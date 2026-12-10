@@ -248,7 +248,7 @@ cpe1x     bcs cpe1y
 
 cp9       jsr YIELD
           ldx c
-          lda #SC_RWANZ
+          lda #SC_RWCNT
           jsr STRCMD
           cpy #1
           bne cp9

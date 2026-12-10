@@ -685,7 +685,7 @@ jsr printlist:jsr printmem
 	beq send2
 	cmp #E_SHWM
 	beq send2
-	lda #SC_RWANZ
+	lda #SC_RWCNT
 	jsr STRCMD
 	cmp #0
 	beq send2

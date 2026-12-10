@@ -44,6 +44,31 @@ int main(void)
 	CHECK(!sim6502_step(&c));
 	CHECK(c.a == 0x81 && (c.p & C6502_N));
 
+	/* Indexed operations wrap addresses and update flags as appropriate. */
+	{
+		static const unsigned char indexed[] = {
+			0x78, 0x4a, 0x9d, 0xff, 0xff, 0xbc, 0xff, 0xff,
+			0xfe, 0xff, 0xff, 0xde, 0xff, 0xff, 0x1d, 0xff, 0xff,
+			0x49, 0xff, 0xdd, 0xff, 0xff, 0x38, 0xfd, 0xff, 0xff,
+			0x3d, 0xff, 0xff
+		};
+		memset(&c, 0, sizeof c);
+		memcpy(c.mem + 0x200, indexed, sizeof indexed);
+		c.pc = 0x200; c.p = C6502_U; c.x = 2; c.a = 3;
+		CHECK(!sim6502_step(&c) && (c.p & C6502_I));
+		CHECK(!sim6502_step(&c) && c.a == 1 && (c.p & C6502_C));
+		CHECK(!sim6502_step(&c) && c.mem[1] == 1);
+		CHECK(!sim6502_step(&c) && c.y == 1);
+		CHECK(!sim6502_step(&c) && c.mem[1] == 2);
+		CHECK(!sim6502_step(&c) && c.mem[1] == 1);
+		CHECK(!sim6502_step(&c) && c.a == 1);
+		CHECK(!sim6502_step(&c) && c.a == 0xfe && (c.p & C6502_N));
+		CHECK(!sim6502_step(&c) && (c.p & C6502_C));
+		CHECK(!sim6502_step(&c));
+		CHECK(!sim6502_step(&c) && c.a == 0xfd && (c.p & C6502_C));
+		CHECK(!sim6502_step(&c) && c.a == 1);
+	}
+
 	c.mem[c.pc] = 0x02;
 	CHECK(sim6502_step(&c) == 3);
 	puts("sim6502 self-test passed");

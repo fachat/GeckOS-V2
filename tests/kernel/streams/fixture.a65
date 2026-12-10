@@ -1,0 +1,42 @@
+#include "include/kdefs.i65"
+#define ANZSTRM 4
+#ifndef DISABLE_UNGETC
+#define NEED_UNGETC
+#endif
+
+memsys = $fff0
+memtask = $fff1
+teststd = $fff2
+sendsig = $fff3
+notimp = $fff4
+actTask = $40
+
+#ifndef NO_STREAMS
+	jmp inistream
+#else
+	jmp no_internal
+#endif
+	jmp getstr
+	jmp frestr
+	jmp getc
+	jmp putc
+	jmp ungetc
+	jmp strcmd
+#ifndef NO_STREAMS
+	jmp sig_fgpid
+#else
+	jmp no_internal
+#endif
+	jmp rwcnt
+	jmp rwanz
+#ifdef NO_STREAMS
+no_internal
+	rts
+#endif
+
+rwcnt	lda #SC_RWCNT
+	jmp strcmd
+rwanz	lda #SC_RWANZ
+	jmp strcmd
+
+#include "kernel/streams.a65"

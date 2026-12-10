@@ -23,7 +23,7 @@ Output::
 	* C=1
 		** AC - error code 
 
-NOTE: XR and YR are not modified (except STDIO streams return true stream number, and YR is modified for SC_RWANZ)
+NOTE: XR and YR are not modified (except STDIO streams return true stream number, and YR is modified for SC_RWCNT)
 
 == DESCRIPTION
 Executes a stream command. parameter: stream number in x,
@@ -45,8 +45,8 @@ Possible commands (as defined in link:../../include/kdefs.i65[kdefs.i65] are:
 		SC_FRE		6	same as FRESTR
 		SC_STAT		7	read stream status into ac
 		SC_NUMBYTES	8	returns number of bytes in stream in AC
-		SC_RWANZ	9	returns the stream write pointer in
-					AC and the stream read pointer in YR
+		SC_RWCNT	9	returns the writer count in AC and
+					the reader count in YR
 
 		SC_ESTAT	10	Get the error code byte in YR,
 					and the normal (i.e. what you get
@@ -62,6 +62,15 @@ Possible commands (as defined in link:../../include/kdefs.i65[kdefs.i65] are:
 					process
 		SC_GETFGPID	15	Return the foreground PID of a stream in YR (if C=0)
 ----
+
+`SC_RWANZ` is a deprecated synonym for `SC_RWCNT`, retained for compatibility.
+RWANZ mixes English and German: "reader/writer Anzahl" (Anzahl means count).
+Replace it with `SC_RWCNT`, short for "reader/writer count".
+Despite earlier documentation, the implementation returns the numbers of
+writers and readers, not buffer pointers.
+
+The current implementation sets carry when the value returned in AC by
+`SC_RWCNT` is nonzero, even though it is a count rather than an error code.
 
 The error code byte has the following bits:
 
