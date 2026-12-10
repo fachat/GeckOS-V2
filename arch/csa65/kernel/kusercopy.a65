@@ -8,12 +8,11 @@
  * See kernel/usercopy.a65 for the API.
  */
 
-	.zero
+	.data
 cpenv	.byt 0		; env offset into envTab
 cpblk	.byt 0		; user block currently mapped
 cpcnt	.byt 0
 cptask	.byt 0
-cpold	.byt 0
 cperr	.byt 0
 	.text
 
@@ -24,12 +23,9 @@ cprestore .(
 	cpx #<-1
 	beq system
 	lda envTab + TE_MMU,x
-	sta cpold
 	jmp apply
 system	lda #SYSPAGE
-	sta cpold
 apply
-	lda cpold
 	sta MMU+1
 	plp
 	rts
