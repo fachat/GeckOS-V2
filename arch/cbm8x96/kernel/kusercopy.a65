@@ -22,13 +22,11 @@ cpcnt	.byt 0
 	lda taskTab + TT_ENV,x
 	beq flat
 	ldy #0
-loop	lda #CP_MAP_USER
-	sta $fff0
+loop	ldx #CP_MAP_USER
+	stx $fff0
 	lda (cpsrc),y
-	tax
-	lda #CP_MAP_SYS
-	sta $fff0
-	txa
+	ldx #CP_MAP_SYS
+	stx $fff0
 	sta (cptrg),y
 	iny
 	dec cpcnt
@@ -48,13 +46,11 @@ done	plp
 	beq flat
 	ldy #0
 loop	lda (cpsrc),y
-	tax
-	lda #CP_MAP_USER
-	sta $fff0
-	txa
+	ldx #CP_MAP_USER
+	stx $fff0
 	sta (cptrg),y
-	lda #CP_MAP_SYS
-	sta $fff0
+	ldx #CP_MAP_SYS
+	stx $fff0
 	iny
 	dec cpcnt
 	bne loop
