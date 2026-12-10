@@ -166,7 +166,7 @@ next
 foundx	jmp found
 
 end	; no block found. p1 points to last valid one, used or not
-	ldy LM_FL
+	ldy #LM_FL
 	lda (p1),y
 	bne endisused
 	; here the final block is not used, we just need to compute
