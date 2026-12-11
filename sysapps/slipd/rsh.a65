@@ -777,6 +777,8 @@ l0	lda (name),y
 	bcc l0
 	bcs ende
 dof
+	iny		; end the arguments with an empty one (A is 0 here),
+	sta forkb+3,y	; forkto copies up to two zero bytes in a row
 	inc thstate	; different error code 
 	lda #<forkb
 	ldy #>forkb
