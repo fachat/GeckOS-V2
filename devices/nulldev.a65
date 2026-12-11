@@ -109,6 +109,7 @@ sp5a      lda instr,x
           bpl sp5n
           tya
           sta instr,x
+          lda #E_OK           ; devcmd derives the carry from A
           clc
           rts
 sp5n      inx
