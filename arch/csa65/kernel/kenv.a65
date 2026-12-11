@@ -237,9 +237,24 @@ endset  plp
 	rts
         .)
 
+/*
+ * Initial stack pointer of the new thread x (TH_TASK and the task's
+ * TT_NTHREADS are already set by the callers in kernel/tasks.a65).
+ * All threads of a task share the task's stack page, so they cannot all
+ * start at $FF: a second thread (FORKT) would overwrite the stack of the
+ * first one. Split the page: first thread from $FF, second from $9F,
+ * any further one from $3F.
+ */
 initsp	.(
-	lda #<-1		;STACKSIZE-1
-	;ldx actThread
+	ldy threadTab + TH_TASK,x
+	lda taskTab + TT_NTHREADS,y
+	ldy #$ff
+	cmp #2
+	bcc set			; the first thread
+	ldy #$9f
+	beq set			; the second
+	ldy #$3f
+set	tya
 	sta threadTab + TH_SP,x
 	rts
 	.)
