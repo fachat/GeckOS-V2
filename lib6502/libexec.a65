@@ -268,6 +268,18 @@ l2	jsr YIELD
 	cmp #1
 	rts
 
+	/* A/Y = pointer to the command line copy in LT_CMDPARS, where a
+	 * program's main expects its arguments (used by libfork and Exec) */
+&&cmdpars lda zta
+	clc
+	adc #<LT_CMDPARS
+	pha
+	lda zta+1
+	adc #>LT_CMDPARS
+	tay
+	pla
+	rts
+
 eputc	.(
 	pha
 	jsr PUTC
@@ -383,14 +395,7 @@ noerr	lda #0
 	lda #<term-1
 	pha
 
-	lda zta
-	clc
-	adc #<LT_CMDPARS
-	pha
-	lda zta+1
-	adc #>LT_CMDPARS
-	tay
-	pla			; pointer to cmd line
+	jsr cmdpars		; pointer to cmd line
 	jmp (zth)
 
 loaderr
@@ -594,6 +599,7 @@ ende	rts
 ;.byt 2
 	sty zth+1
 	sta zth
+	jsr cmdpars		; start it with A/Y = its command line, as libfork does
 	jsr doit
 	jmp term
 doit
