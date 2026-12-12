@@ -360,10 +360,8 @@ int main(int argc, char **argv)
 	if (argc == 3) {
 		if (strcmp(argv[2], "noungetc")) return 2;
 		return !(setup() && allocate(0) &&
-			call(NEW_CUNGET, 1, 0, 0) && result(1, 0) &&
-			call(OLD_UNGETC, 2, 0, 0) && result(2, 0) &&
-			call(NEW_CGET, 0, 0, 0) && result(2, 0) &&
-			call(OLD_GETC, 0, 0, 0) && result(1, 0));
+			call(NEW_CUNGET, 1, 0, 0) && result(NOTIMP, 1) &&
+			call(OLD_UNGETC, 2, 0, 0) && result(NOTIMP, 1));
 	}
 	for (i = 0; i < sizeof tests / sizeof tests[0]; i++) {
 		int ok = tests[i].run();

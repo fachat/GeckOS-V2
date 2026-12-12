@@ -2,7 +2,7 @@
 
 #define NEED_NGBUFFERS
 #ifndef DISABLE_UNGETC
-#define NEED_UNGETC
+#define NEED_UNGET
 #endif
 #define SYSTEM
 

@@ -40,6 +40,7 @@
 #define	NEED_GETINFO
 #define	NEED_SETINFO
 #define	NEED_UNGETC
+#define	NEED_UNGET
 
 
 #define	NOMIRRORMEM		/* ramtest kernel options */

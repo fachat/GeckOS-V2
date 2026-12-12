@@ -21,8 +21,8 @@ NOTE: XR and YR are not modified (except STDIO streams return true stream number
 
 == DESCRIPTION
 When `NEED_NGBUFFERS` is enabled, this entry uses
-link:CUNGET.2.adoc[CUNGET(2)], regardless of `NEED_UNGETC`. Without channels,
-`UNGETC` remains optional and requires `NEED_UNGETC`.
+link:CUNGET.2.adoc[CUNGET(2)] and requires `NEED_UNGET`. Without channels,
+`UNGETC` requires `NEED_UNGETC`. Otherwise it returns `E_NOTIMP`.
 
 Gives byte from stream back. parameter: stream number in x,
 data byte in a, returns error code in a
@@ -33,6 +33,7 @@ Error return codes are given when at return, C=1.
 E_NOSTR:: no valid stream number
 E_NUL:: no reader in stream
 E_SFULL:: stream is already full
+E_NOTIMP:: pushback is not enabled
 
 == SEE ALSO
 link:../streams.7.adoc[streams(7)], 

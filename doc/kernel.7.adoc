@@ -59,8 +59,8 @@ link:streams.7.adoc[Streams].
 These calls are available in kernels built with `NEED_NGBUFFERS`.
 In that configuration the stream jump-table entries use channels instead of
 the original stream module. Both stream and channel calls translate
-standard-stream aliases. `UNGETC` and `CUNGET` are available regardless of
-`NEED_UNGETC` when channels are enabled. Channel command results differ from
+standard-stream aliases. `UNGETC` and `CUNGET` require `NEED_UNGET`
+when channels are enabled; otherwise they return `E_NOTIMP`. Channel command results differ from
 `STRCMD`, notably `SC_NUMBYTES` returns used bytes in AC/YR, and channel
 status has no watermarks; see link:kernel/CHANCMD.2.adoc[CHANCMD(2)].
 

@@ -2,9 +2,10 @@
  * Channels, the buffer-based replacement of streams (see
  * GeckOS-NG-Buffers.adoc). CBUF, CPUSH and CPULL are not implemented yet.
  *
- * Entry points (potentially external, see kernel/jmptbl.a65) map kernel
- * memory and mask interrupts. Channel arguments accept standard-stream
- * aliases; X may then contain the translated channel number:
+ * Public calls (see kernel/jmptbl.a65) map kernel memory and mask interrupts.
+ * Channel arguments accept standard-stream aliases; X may then contain the
+ * translated channel number. The internal initialization call instead requires
+ * kernel memory already mapped and no concurrent channel operations:
  *
  *   inichan:  no inputs; mark all channels as free. Returns C clear.
  *   getchan:  C=0, X=new channel number; C=1, A=E_NOSTR if no channel is
@@ -15,7 +16,7 @@
  *   cget:     X=channel. C=0, A=byte. C=1, A=E_NOSTR for an invalid
  *             channel, E_EOF if empty and no writers, else E_SEMPTY.
  *   cunget:   X=channel, A=byte. Prepend to the receive buffer; returns
- *             the byte or the same errors as cput.
+ *             the byte or the same errors as cput. Requires NEED_UNGET.
  *   chancmd:  A=command (SC_*, as for strcmd), X=channel, Y=parameter.
  *             C=0 and A=E_OK (or the result) on success.
  *             SC_NUMBYTES returns the number of bytes in the receive
@@ -70,13 +71,16 @@ bptr	.word 0		; current buffer of the channel
 chbuf	.word 0		; data address in a buffer
 	.bss
 &chans	.dsb NGCHAN_NUM*CH_LEN
-chyr	.dsb 1
-chac	.dsb 1
-chnum	.dsb 1
-chid	.dsb 1
-chnew	.dsb 1
+chyr	.dsb 1		; saved caller Y or SC_ESTAT result
+chac	.dsb 1		; saved byte, command or foreground PID
+chnum	.dsb 1		; channel being allocated
+chid	.dsb 1		; kernel buffer ID during allocation/release
+chnew	.dsb 1		; temporary offset / channel-address calculation
 	.text
 
+; inichan: clear all channel reader and writer counts at startup.
+; In: kernel memory mapped, caller serialized. Out: C=0, A=0, X=$ff,
+; Y=CH_CNTR. Clobbers chptr, chnew and other status flags.
 &&inichan .(
 	ldx #NGCHAN_NUM-1
 loop	jsr setptr
@@ -91,7 +95,9 @@ loop	jsr setptr
 	rts
 	.)
 
-; chptr = address of channel X; clobbers A
+; setptr: calculate a channel record address without validating X.
+; In: X=channel number. Out: chptr=record address; X/Y preserved.
+; Clobbers A, flags and chnew.
 setptr	.(
 	; 24*X = 3*(8*X)
 	lda #0
@@ -132,7 +138,9 @@ nohigh	clc
 	rts
 	.)
 
-; C=1 if X is not a channel in use; else chptr set. Clobbers A, Y
+; setchan: validate an allocated channel.
+; In: X=channel number. Out: C=0 and chptr=record, or C=1 if invalid/free.
+; Preserves X; clobbers A, Y, flags and, on an in-range ID, chptr/chnew.
 setchan	.(
 	cpx #NGCHAN_NUM
 	bcs bad
@@ -149,7 +157,9 @@ bad	sec
 	rts
 	.)
 
-; bptr = chptr + A
+; setb: select a buffer record in a channel.
+; In: chptr=channel, A=CH_SEND or CH_RECV. Out: bptr=buffer record.
+; Preserves X/Y; clobbers A and flags.
 setb	.(
 	clc
 	adc chptr
@@ -160,7 +170,9 @@ setb	.(
 	rts
 	.)
 
-; Z=1 if the buffer at bptr is owned by the kernel
+; iskern: test buffer ownership.
+; In: bptr=buffer record. Out: Z=1 if CB_TASK=$ff, otherwise Z=0.
+; Preserves X; clobbers A, Y and comparison flags.
 iskern	.(
 	ldy #CB_TASK
 	lda (bptr),y
@@ -168,7 +180,9 @@ iskern	.(
 	rts
 	.)
 
-; bptr = buffer that cput stores into
+; selput: select the CPUT destination, bypassing send for a kernel receive.
+; In: chptr=channel. Out: bptr=selected buffer record.
+; Preserves X; clobbers A, Y and flags.
 selput	.(
 	lda #CH_RECV
 	jsr setb
@@ -179,7 +193,9 @@ selput	.(
 ok	rts
 	.)
 
-; Z=1 if the buffer at bptr is empty
+; isempty: compare ring offsets.
+; In: bptr=buffer record. Out: Z=1 if empty, Z=0 otherwise.
+; Preserves X; clobbers A, Y and comparison flags.
 isempty	.(
 	ldy #CB_RD
 	lda (bptr),y
@@ -188,7 +204,9 @@ isempty	.(
 	rts
 	.)
 
-; chnew = next write offset; C=1 if the buffer is full
+; nextwr: calculate the next wrapped write offset without writing a byte.
+; In: bptr=buffer record. Out: chnew=next offset; C=1 if full, C=0 otherwise.
+; Preserves X; clobbers A, Y and other flags.
 nextwr	.(
 	ldy #CB_WR
 	lda (bptr),y
@@ -208,7 +226,9 @@ ok	clc
 	rts
 	.)
 
-; Load the base address of the buffer at bptr.
+; loadbase: load the data pointer for indexed access.
+; In: bptr=buffer record. Out: chbuf=base address.
+; Preserves X; clobbers A, Y and N/Z flags.
 loadbase .(
 	ldy #CB_ADDR
 	lda (bptr),y
@@ -219,7 +239,10 @@ loadbase .(
 	rts
 	.)
 
-; store chac in the buffer at bptr; C=1 if full
+; ringput: append one byte.
+; In: bptr=buffer record, chac=byte. Out: C=0 if written, C=1 if full
+; (buffer unchanged). Preserves X; clobbers A, Y, flags, chnew and chbuf
+; when not full.
 ringput	.(
 	jsr nextwr
 	bcs full
@@ -236,7 +259,9 @@ ringput	.(
 full	rts
 	.)
 
-; take a byte from the buffer at bptr into A; C=1 if empty
+; ringget: consume one byte.
+; In: bptr=buffer record. Out: C=0 and A=byte, or C=1 if empty.
+; Preserves X; clobbers Y, flags and chbuf when not empty.
 ringget	.(
 	jsr isempty
 	beq empty
@@ -262,7 +287,9 @@ empty	sec
 	rts
 	.)
 
-; A/Y = number of bytes in the buffer at bptr
+; count: calculate ring occupancy.
+; In: bptr=buffer record. Out: A=count, Y=0; C is not a success indicator.
+; Preserves X; clobbers flags.
 count	.(
 	ldy #CB_WR
 	lda (bptr),y
@@ -277,7 +304,8 @@ done	ldy #0
 	rts
 	.)
 
-; Reset read and write offsets.
+; rewind: discard data by resetting both ring offsets.
+; In: bptr=buffer record. Out: A=0, Y=CB_WR. Preserves X; clobbers N/Z.
 rewind	.(
 	lda #0
 	ldy #CB_RD
@@ -287,7 +315,9 @@ rewind	.(
 	rts
 	.)
 
-; initialize the buffer at bptr as kernel ring buffer with ID X, address chbuf
+; inibuf1: initialize one buffer record as an empty kernel ring.
+; In: bptr=record, X=buffer ID, chbuf=base address.
+; Out: record initialized; X/chbuf preserved. Clobbers A, Y and N/Z.
 inibuf1	.(
 	ldy #CB_ADDR
 	lda chbuf
@@ -319,7 +349,10 @@ inibuf1	.(
 	rts
 	.)
 
-; return the kernel buffers of an unused channel to the pool
+; release: return a channel's distinct kernel buffers once both counts are zero.
+; In: chptr=channel; kernel memory mapped and operations serialized.
+; Out: buffers freed if unused; no result flags promised.
+; Clobbers A, X, Y, flags, bptr and chid; preserves chptr.
 release	.(
 	ldy #CH_CNTW
 	lda (chptr),y
@@ -331,13 +364,13 @@ release	.(
 	lda #CH_RECV
 	jsr setb
 	jsr iskern
-	bne send
+	bne relsend
 	ldy #CB_ID
 	lda (bptr),y
 	sta chid
 	tax
 	jsr frebuf
-send	lda #CH_SEND
+relsend	lda #CH_SEND
 	jsr setb
 	jsr iskern
 	bne done
@@ -350,7 +383,9 @@ send	lda #CH_SEND
 done	rts
 	.)
 
-; decrement the counter at (chptr),y; C=1 if it already was zero
+; decn: decrement a nonzero channel counter.
+; In: chptr=channel, Y=field offset. Out: C=0 and A=new count, or C=1
+; and A=0 if already zero. Preserves X/Y; clobbers other arithmetic flags.
 decn	.(
 	lda (chptr),y
 	beq zero
@@ -365,24 +400,30 @@ zero	sec
 
 ; ---------------------------------------------------------------------------
 
+; Common exits: caller must have saved its status with PHP and set chyr.
+; cerr takes A=error, restores Y/status, sets C, and returns via memtask.
 cerr	ldy chyr
 	plp
 	sec
 	jmp memtask
 
+; cok returns E_OK; cretv returns A with saved Y; cretay returns A/Y.
+; Each restores status, clears C, and returns via memtask. X is unchanged.
 cok	lda #E_OK
 cretv	ldy chyr
 cretay	plp
 	clc
 	jmp memtask
 
+; cstat returns A=status, saved Y, and C=(A != 0), via memtask.
 cstat	ldy chyr
 	plp
 	cmp #1
 	jmp memtask
 
-; Translate standard-stream aliases while kernel memory is mapped.
-; teststd destroys A and Y.
+; chan_translate: resolve a standard-stream alias through teststd.
+; In: X=channel or alias, kernel memory mapped. Out: X=resolved channel.
+; Preserves A/Y and C; clobbers N/Z and uses the stack.
 chan_translate .(
 	pha
 	tya
@@ -394,6 +435,8 @@ chan_translate .(
 	rts
 	.)
 
+; cput: X=channel/alias, A=byte. C=0/A=byte on success; C=1/A=error
+; on invalid channel, no reader or full buffer. Y preserved; X resolved.
 &&cput	.(
 	jsr memsys
 	php
@@ -417,9 +460,13 @@ full	lda #E_SFULL
 	jmp cerr
 	.)
 
+; badchan: shared byte-operation exit for invalid/free channels.
+; Requires saved status and chyr; returns A=E_NOSTR, C=1, Y restored.
 badchan	lda #E_NOSTR
 	jmp cerr
 
+; cget: X=channel/alias. C=0/A=byte on success; C=1/A=error on invalid
+; channel, empty buffer or EOF. Y preserved; X resolved.
 &&cget	.(
 	jsr memsys
 	php
@@ -442,6 +489,10 @@ empt1	lda #E_SEMPTY
 	jmp cerr
 	.)
 
+; cunget: X=channel/alias, A=byte to prepend to receive ring.
+; C=0/A=byte on success; C=1/A=error on invalid channel, no reader or full.
+; Y preserved; X resolved. Wraps offset zero to size-1, including size 256.
+#ifdef NEED_UNGET
 &&cunget .(
 	jsr memsys
 	php
@@ -481,8 +532,14 @@ store	jsr loadbase
 	sta (chbuf),y
 	jmp cretv
 	.)
+#else
+&&cunget = notimp
+#endif
 
-; Called with kernel memory mapped and serialized, as in streams.a65.
+; sig_fgpid: force the foreground PID on an in-range physical channel.
+; In: X=physical channel number, A=PID; kernel memory mapped and serialized.
+; Out: field updated (no change if X is out of range); A/X/Y preserved.
+; Clobbers flags and, for an in-range channel, chptr/chnew/chac.
 &sig_fgpid .(
 	cpx #NGCHAN_NUM
 	bcs done
@@ -500,10 +557,18 @@ done
 	rts
 	.)
 
+; getchan: no inputs; allocate a channel and buffer, or return C=1/A=error.
+; On success C=0, A=E_OK, X=new channel; Y preserved.
 &&getchan lda #SC_GET
 	.byt $2c
+; frechan: X=channel/alias; equivalent to chancmd SC_FRE. Y preserved;
+; A/C report success or error, X may be changed when buffers are released.
 &&frechan lda #SC_FRE
 
+; chancmd: A=SC_* command, X=channel/alias (ignored by SC_GET), Y=argument.
+; Returns A/C and possibly X/Y according to the command; see CHANCMD(2).
+; Otherwise Y is preserved. X may be translated or clobbered by release,
+; SC_RWCNT or SC_FGSIG. Internal dispatch below runs with interrupts masked.
 &&chancmd .(
 	jsr memsys
 	php
@@ -522,6 +587,7 @@ valid
 	ldy chyr
 	lda chac
 
+	; Status examines reader count, receive emptiness, then write fullness.
 	cmp #SC_STAT
 	bne others
 sc_stat	ldy #CH_CNTR
@@ -549,6 +615,7 @@ notempty jsr selput
 	bcs full
 	bcc ok
 
+	; SC_NUMBYTES returns receive occupancy in A/Y, carry clear.
 others	cmp #SC_NUMBYTES
 	bne a00
 	lda #CH_RECV
@@ -556,6 +623,7 @@ others	cmp #SC_NUMBYTES
 	jsr count
 	jmp cretay
 
+	; SC_EOF drops a writer; release the channel if both counts reach zero.
 a00	cmp #SC_EOF
 	bne a1
 	ldy #CH_CNTW
@@ -564,6 +632,7 @@ a00	cmp #SC_EOF
 	jmp illcode
 	jmp done
 
+	; SC_CLR resets both buffer offsets and the error-state byte.
 a1	cmp #SC_CLR
 	bne a2
 	lda #CH_RECV
@@ -577,12 +646,14 @@ a1	cmp #SC_CLR
 	sta (chptr),y
 	jmp cok
 
+	; SC_FRE drops a writer if present, then follows the SC_NUL reader path.
 a2	cmp #SC_FRE
 	bne a3
 	ldy #CH_CNTW
 	jsr decn
 a2a	jmp frer
 
+	; SC_REG_RD/SC_REG_WR increment the chosen count unless it is $ff.
 a3	cmp #SC_REG_RD
 	bne a4
 	ldy #CH_CNTR
@@ -599,6 +670,7 @@ inc1	lda (chptr),y
 	sta (chptr),y
 	jmp cok
 
+	; SC_NUL drops a reader; release only once neither side has users.
 a5	cmp #SC_NUL
 	bne a6
 frer	ldy #CH_CNTR
@@ -608,6 +680,7 @@ frer	ldy #CH_CNTR
 done	jsr release
 	jmp cok
 
+	; SC_RWCNT returns writers in A and readers in Y, with C clear.
 a6	cmp #SC_RWCNT
 	bne estat
 	ldy #CH_CNTR
@@ -621,6 +694,7 @@ a6	cmp #SC_RWCNT
 	txa
 	jmp cretay
 
+	; SC_ESTAT returns error bits in Y along with the normal status in A/C.
 estat	cmp #SC_ESTAT
 	bne sestat
 	ldy #CH_ESTAT
@@ -628,6 +702,7 @@ estat	cmp #SC_ESTAT
 	sta chyr
 	jmp sc_stat
 
+	; SC_SSTAT/SC_CSTAT set/clear bits supplied in the saved caller Y.
 sestat	cmp #SC_SSTAT
 	bne cestat
 	ldy #CH_ESTAT
@@ -645,6 +720,7 @@ cestat	cmp #SC_CSTAT
 	sta (chptr),y
 	jmp cok
 
+	; SC_FGPID updates an unset PID or one owned by the current task.
 fgpid	cmp #SC_FGPID
 	bne gfgpid
 	ldy #CH_FGPID
@@ -657,6 +733,7 @@ notset	lda chyr
 	sta (chptr),y
 ignore	jmp cok
 
+	; SC_GETFGPID returns the attached PID in Y, or $ff when unset.
 gfgpid	cmp #SC_GETFGPID
 	bne fgsig
 	ldy #CH_FGPID
@@ -665,6 +742,7 @@ gfgpid	cmp #SC_GETFGPID
 	lda #E_OK
 	jmp cretay
 
+	; SC_FGSIG sends saved Y as a signal mask to the foreground PID in X.
 fgsig	cmp #SC_FGSIG
 	bne illcode
 	ldy #CH_FGPID
@@ -680,10 +758,14 @@ fgsig	cmp #SC_FGSIG
 	cmp #1
 	jmp memtask
 
-illcode	jsr release	; a failed decrement may have dropped the last user
+	; Unsupported command/counter operation: a failed SC_FRE may still have
+	; dropped the last writer, so release any channel with both counts zero.
+illcode	jsr release
 	lda #E_NOTIMP
 	jmp cerr
 
+	; SC_GET: find a free channel, allocate its kernel buffer and initialize
+	; both records. Returns X=channel or A=E_NOSTR/E_NOMEM through the exits.
 findnew	ldx #0
 lx	jsr setptr
 	ldy #CH_CNTW

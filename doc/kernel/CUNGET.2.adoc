@@ -20,13 +20,15 @@ translated channel number; otherwise XR is preserved.
 == DESCRIPTION
 Prepends a byte to the receive buffer without blocking, so the next
 link:CGET.2.adoc[CGET(2)] returns it. This call is available when
-`NEED_NGBUFFERS` is enabled, regardless of `NEED_UNGETC`. In that
-configuration, `UNGETC` uses the same implementation.
+`NEED_NGBUFFERS` and `NEED_UNGET` are enabled. With channels enabled,
+`UNGETC` uses the same implementation. If `NEED_UNGET` is not set,
+both entry points return `E_NOTIMP`.
 
 == RETURN CODES
 E_NOSTR:: invalid or released channel
 E_NUL:: channel has no readers
 E_SFULL:: receive buffer is full
+E_NOTIMP:: kernel built without `NEED_UNGET`
 
 == SEE ALSO
 link:GETCHAN.2.adoc[GETCHAN(2)],
