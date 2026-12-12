@@ -17,7 +17,8 @@ enum {
 	OLD_UNGETC = TABLE + 21, OLD_STRCMD = TABLE + 24,
 	NEW_GETCHAN = TABLE + 0x6f, NEW_FRECHAN = TABLE + 0x72,
 	NEW_CPUT = TABLE + 0x75, NEW_CGET = TABLE + 0x78,
-	NEW_CHANCMD = TABLE + 0x7b, SIG_FGPID = TABLE + 0x7e,
+	NEW_CHANCMD = TABLE + 0x7b, NEW_CUNGET = TABLE + 0x7e,
+	SIG_FGPID = TABLE + 0x81,
 	GET = 0, REG_RD, REG_WR, CLR, EOF_CMD, NUL, FRE, STAT, NUMBYTES,
 	RWCNT, ESTAT, SSTAT, CSTAT, FGPID, FGSIG, GETFGPID,
 	NOTIMP = 255, ILLPAR = 253, NOCHAN = 251, SFULL = 250, SEMPTY = 249,
@@ -169,7 +170,7 @@ static int lifecycle(void)
 	CHECK(cmd(STAT, 0, 0) && result(END, 1));
 	CHECK(cmd(NUL, 0, 0) && result(0, 0));
 	CHECK(cmd(NUL, 0, 0) && result(ILLPAR, 1)); /* channel is released now */
-	CHECK(call(CPUT, 1, 0, 0) && result(ILLPAR, 1));
+	CHECK(call(CPUT, 1, 0, 0) && result(NOCHAN, 1));
 	CHECK(allocate(0));
 	CHECK(cmd(NUL, 0, 0) && result(0, 0));
 	CHECK(call(CPUT, 1, 0, 0) && result(NOREADER, 1));
@@ -208,8 +209,8 @@ static int commands(void)
 	CHECK(cmd(ESTAT, 0, 0) && result(SEMPTY, 1) && c.y == 0);
 	CHECK(cmd(0x80, 0, 0) && result(NOTIMP, 1));
 	CHECK(cmd(STAT, 4, 0) && result(ILLPAR, 1));
-	CHECK(call(CGET, 0, 4, 0x77) && result(ILLPAR, 1) && c.y == 0x77);
-	CHECK(call(CPUT, 1, 4, 0x77) && result(ILLPAR, 1) && c.y == 0x77);
+	CHECK(call(CGET, 0, 4, 0x77) && result(NOCHAN, 1) && c.y == 0x77);
+	CHECK(call(CPUT, 1, 4, 0x77) && result(NOCHAN, 1) && c.y == 0x77);
 	CHECK(call(CPUT, 1, 1, 0x77) && result(1, 0) && c.x == 1 && c.y == 0x77);
 	CHECK(call(CGET, 0, 1, 0) && result(1, 0));
 	initial_i = C6502_I;
@@ -282,32 +283,49 @@ static int jump_table(void)
 	CHECK(setup());
 	CHECK(call(OLD_GETSTR, 0, 0xfd, 0x33) && result(0, 0) && c.x == 0);
 	CHECK(call(NEW_GETCHAN, 0, 0, 0x33) && result(0, 0) && c.x == 1);
+	CHECK(call(NEW_CPUT, 0x31, 0xfd, 0x33) && result(0x31, 0) &&
+		c.x == 1 && c.y == 0x33);
+	CHECK(call(OLD_GETC, 0, 0xfd, 0x33) && result(0x31, 0) && c.x == 1);
 	CHECK(call(OLD_PUTC, 0x42, 0xfd, 0x33) && result(0x42, 0) &&
 		c.x == 1 && c.y == 0x33);
-	CHECK(call(NEW_CGET, 0, 1, 0x33) && result(0x42, 0));
+	CHECK(call(NEW_CGET, 0, 0xfd, 0x33) && result(0x42, 0) &&
+		c.x == 1 && c.y == 0x33);
 	CHECK(call(NEW_CPUT, 0x55, 1, 0) && result(0x55, 0));
 	CHECK(call(OLD_GETC, 0, 0xfd, 0x33) && result(0x55, 0) &&
 		c.x == 1 && c.y == 0x33);
 	CHECK(call(OLD_STRCMD, SSTAT, 0xfd, 0x23) && result(0, 0) && c.y == 0x23);
-	CHECK(call(NEW_CHANCMD, ESTAT, 1, 0) && result(SEMPTY, 1) && c.y == 0x23);
-	CHECK(call(OLD_STRCMD, GET, 0xfd, 0x33) && result(0, 0) && c.x == 2);
+	CHECK(call(NEW_CHANCMD, ESTAT, 0xfd, 0) && result(SEMPTY, 1) &&
+		c.x == 1 && c.y == 0x23);
+	CHECK(call(NEW_CHANCMD, GET, 0xfd, 0x33) && result(0, 0) && c.x == 2 &&
+		c.y == 0x33);
 	CHECK(call(SIG_FGPID, 8, 1, 0x55) && c.a == 8 && c.x == 1 && c.y == 0x55);
 	CHECK(call(OLD_STRCMD, GETFGPID, 0xfd, 0) && result(0, 0) && c.y == 8);
 	CHECK(call(SIG_FGPID, 9, 0xff, 0x55) && c.a == 9 && c.x == 0xff && c.y == 0x55);
 	CHECK(call(NEW_CHANCMD, GETFGPID, 1, 0) && result(0, 0) && c.y == 8);
 
+	CHECK(call(NEW_CUNGET, 0x5a, 0xfd, 0x33) && result(0x5a, 0) &&
+		c.x == 1 && c.y == 0x33);
+	CHECK(call(OLD_GETC, 0, 1, 0) && result(0x5a, 0));
+	CHECK(call(NEW_CUNGET, 0x5a, 4, 0x33) && result(NOCHAN, 1) && c.y == 0x33);
+	CHECK(call(OLD_UNGETC, 0x5a, 4, 0x33) && result(NOCHAN, 1) && c.y == 0x33);
+	CHECK(call(NEW_CPUT, 0x5a, 4, 0x33) && result(NOCHAN, 1) && c.y == 0x33);
+	CHECK(call(OLD_PUTC, 0x5a, 4, 0x33) && result(NOCHAN, 1) && c.y == 0x33);
+	CHECK(call(NEW_CGET, 0, 4, 0x33) && result(NOCHAN, 1) && c.y == 0x33);
+	CHECK(call(OLD_GETC, 0, 4, 0x33) && result(NOCHAN, 1) && c.y == 0x33);
 	for (i = 0; i < 63; i++)
-		CHECK(call(OLD_UNGETC, i, 0xfd, 0x33) && result(i, 0) && c.y == 0x33);
-	CHECK(call(OLD_UNGETC, 0xff, 0xfd, 0) && result(SFULL, 1));
+		CHECK(call(i & 1 ? OLD_UNGETC : NEW_CUNGET, i, 0xfd, 0x33) &&
+			result(i, 0) && c.x == 1 && c.y == 0x33);
+	CHECK(call(NEW_CUNGET, 0xff, 0xfd, 0) && result(SFULL, 1));
 	for (i = 62; i >= 0; i--)
 		CHECK(call(OLD_GETC, 0, 0xfd, 0) && result(i, 0));
 	CHECK(call(OLD_GETC, 0, 0xfd, 0) && result(SEMPTY, 1));
 	CHECK(call(OLD_STRCMD, NUL, 0xfd, 0) && result(0, 0));
 	CHECK(call(OLD_UNGETC, 1, 0xfd, 0) && result(NOREADER, 1));
+	CHECK(call(NEW_CUNGET, 1, 0xfd, 0) && result(NOREADER, 1));
 	CHECK(call(OLD_STRCMD, REG_RD, 0xfd, 0) && result(0, 0));
-	CHECK(call(OLD_FRESTR, 0, 0xfd, 0) && result(0, 0));
-	CHECK(call(NEW_CGET, 0, 1, 0) && result(ILLPAR, 1));
-	CHECK(call(NEW_FRECHAN, 0, 0, 0) && result(0, 0));
+	CHECK(call(NEW_FRECHAN, 0, 0xfd, 0x33) && result(0, 0) && c.y == 0x33);
+	CHECK(call(NEW_CGET, 0, 1, 0) && result(NOCHAN, 1));
+	CHECK(call(OLD_FRESTR, 0, 0, 0) && result(0, 0));
 	initial_i = C6502_I;
 	CHECK(call(OLD_UNGETC, 0x77, 2, 0) && result(0x77, 0));
 	CHECK(call(OLD_GETC, 0, 2, 0) && result(0x77, 0));
@@ -316,7 +334,7 @@ static int jump_table(void)
 	c.mem[recv] = 3; c.mem[recv + 1] = 0x35; c.mem[recv + 2] = 0;
 	c.mem[recv + 7] = 0; c.mem[recv + 8] = 0;
 	for (i = 0; i < 255; i++)
-		CHECK(call(OLD_UNGETC, i, 2, 0) && result(i, 0));
+		CHECK(call(NEW_CUNGET, i, 2, 0) && result(i, 0));
 	CHECK(call(OLD_UNGETC, 0, 2, 0) && result(SFULL, 1));
 	CHECK(call(NEW_CHANCMD, NUMBYTES, 2, 0) && result(255, 0) && c.y == 0);
 	for (i = 254; i >= 0; i--)
@@ -342,7 +360,10 @@ int main(int argc, char **argv)
 	if (argc == 3) {
 		if (strcmp(argv[2], "noungetc")) return 2;
 		return !(setup() && allocate(0) &&
-			call(OLD_UNGETC, 1, 0, 0) && result(NOTIMP, 1));
+			call(NEW_CUNGET, 1, 0, 0) && result(1, 0) &&
+			call(OLD_UNGETC, 2, 0, 0) && result(2, 0) &&
+			call(NEW_CGET, 0, 0, 0) && result(2, 0) &&
+			call(OLD_GETC, 0, 0, 0) && result(1, 0));
 	}
 	for (i = 0; i < sizeof tests / sizeof tests[0]; i++) {
 		int ok = tests[i].run();

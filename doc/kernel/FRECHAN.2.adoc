@@ -6,7 +6,7 @@ FRECHAN - release a reader and writer of a channel
 
 == SYNOPSIS
 Input::
-	* XR - channel number
+	* XR - channel number or standard-stream alias
 Call::
 	jsr FRECHAN
 Output::

@@ -6,7 +6,7 @@
 
 enum {
 	BASE = 0x2000, BSS = 0x4000, STOP = 0xffef,
-	MEMSYS = 0xfff0, MEMTASK = 0xfff1, SENDSIG = 0xfff3, ACTTASK = 0x40,
+	MEMSYS = 0xfff0, MEMTASK = 0xfff1, TESTSTD = 0xfff2, SENDSIG = 0xfff3, ACTTASK = 0x40,
 	INIBUF = BASE, INICHAN = BASE + 3, GETCHAN = BASE + 6,
 	FRECHAN = BASE + 9, CPUT = BASE + 12, CGET = BASE + 15,
 	CHANCMD = BASE + 18,
@@ -61,6 +61,9 @@ static int call(int entry, int a, int x, int y)
 		} else if (pc == MEMTASK) {
 			if (mapped != 1) fault = 1;
 			mapped--;
+			sim6502_rts(&cpu);
+		} else if (pc == TESTSTD) {
+			if (!mapped || !(cpu.p & C6502_I)) fault = 1;
 			sim6502_rts(&cpu);
 		} else if (pc == SENDSIG) {
 			if (!mapped || !(cpu.p & C6502_I) || !(cpu.p & C6502_C))
@@ -128,12 +131,12 @@ static int test_alloc(void)
 		CHECK(call(FRECHAN, 0, i, 0) && OK());
 	for (i = 0; i < limit; i++)
 		CHECK(call(CHANCMD, SC_GET, 0, 0) && OK() && cpu.x == i);
-	CHECK(call(CPUT, 1, nchan, 0) && ERR(ILLPAR));
-	CHECK(call(CGET, 0, nchan, 0) && ERR(ILLPAR));
+	CHECK(call(CPUT, 1, nchan, 0) && ERR(NOSTR));
+	CHECK(call(CGET, 0, nchan, 0) && ERR(NOSTR));
 	CHECK(call(CHANCMD, SC_STAT, nchan, 0) && ERR(ILLPAR));
 	if (nchan > limit) {
-		CHECK(call(CPUT, 1, limit, 0) && ERR(ILLPAR));
-		CHECK(call(CGET, 0, limit, 0) && ERR(ILLPAR));
+		CHECK(call(CPUT, 1, limit, 0) && ERR(NOSTR));
+		CHECK(call(CGET, 0, limit, 0) && ERR(NOSTR));
 	}
 	return 1;
 }
@@ -276,7 +279,7 @@ static int test_cmds(void)
 	CHECK(call(CHANCMD, SC_NUL, 0, 0) && OK());
 	CHECK(call(CHANCMD, SC_STAT, 0, 0) && OK() && cpu.a == 0);
 	CHECK(call(CHANCMD, SC_NUL, 0, 0) && OK());
-	CHECK(call(CPUT, 3, 0, 0) && ERR(ILLPAR)); /* released: no users */
+	CHECK(call(CPUT, 3, 0, 0) && ERR(NOSTR)); /* released: no users */
 
 	CHECK(call(GETCHAN, 0, 0, 0) && OK() && cpu.x == 0);
 	CHECK(check_new(0, id));

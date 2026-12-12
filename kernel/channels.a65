@@ -2,17 +2,20 @@
  * Channels, the buffer-based replacement of streams (see
  * GeckOS-NG-Buffers.adoc). CBUF, CPUSH and CPULL are not implemented yet.
  *
- * Entry points (potentially external, see kernel/jmptbl.a65). All of them
- * map kernel memory (memsys/memtask) and mask interrupts while running:
+ * Entry points (potentially external, see kernel/jmptbl.a65) map kernel
+ * memory and mask interrupts. Channel arguments accept standard-stream
+ * aliases; X may then contain the translated channel number:
  *
  *   inichan:  no inputs; mark all channels as free. Returns C clear.
  *   getchan:  C=0, X=new channel number; C=1, A=E_NOSTR if no channel is
  *             free, or E_NOMEM if no buffer is available.
  *   frechan:  X=channel; like chancmd with SC_FRE.
- *   cput:     X=channel, A=byte. C=0 on success. C=1, A=E_ILLPAR for an
+ *   cput:     X=channel, A=byte. C=0 on success. C=1, A=E_NOSTR for an
  *             invalid channel, E_NUL without readers, E_SFULL if full.
- *   cget:     X=channel. C=0, A=byte. C=1, A=E_ILLPAR for an invalid
+ *   cget:     X=channel. C=0, A=byte. C=1, A=E_NOSTR for an invalid
  *             channel, E_EOF if empty and no writers, else E_SEMPTY.
+ *   cunget:   X=channel, A=byte. Prepend to the receive buffer; returns
+ *             the byte or the same errors as cput.
  *   chancmd:  A=command (SC_*, as for strcmd), X=channel, Y=parameter.
  *             C=0 and A=E_OK (or the result) on success.
  *             SC_NUMBYTES returns the number of bytes in the receive
@@ -378,9 +381,9 @@ cstat	ldy chyr
 	cmp #1
 	jmp memtask
 
-; Legacy stream calls translate standard-stream aliases while kernel memory
-; is mapped. teststd destroys A and Y.
-legacy_translate .(
+; Translate standard-stream aliases while kernel memory is mapped.
+; teststd destroys A and Y.
+chan_translate .(
 	pha
 	tya
 	pha
@@ -391,18 +394,11 @@ legacy_translate .(
 	rts
 	.)
 
-&legacy_cput
-	jsr memsys
-	php
-	sei
-	jsr legacy_translate
-	jmp cput_mapped
-
 &&cput	.(
 	jsr memsys
 	php
 	sei
-&cput_mapped
+	jsr chan_translate
 	sty chyr
 	sta chac
 	jsr setchan
@@ -421,21 +417,14 @@ full	lda #E_SFULL
 	jmp cerr
 	.)
 
-badchan	lda #E_ILLPAR
+badchan	lda #E_NOSTR
 	jmp cerr
-
-&legacy_cget
-	jsr memsys
-	php
-	sei
-	jsr legacy_translate
-	jmp cget_mapped
 
 &&cget	.(
 	jsr memsys
 	php
 	sei
-&cget_mapped
+	jsr chan_translate
 	sty chyr
 	jsr setchan
 	bcs badchan
@@ -453,13 +442,11 @@ empt1	lda #E_SEMPTY
 	jmp cerr
 	.)
 
-; Pushback is provided only for the legacy stream entry point.
-#ifdef NEED_UNGETC
-&legacy_ungetc .(
+&&cunget .(
 	jsr memsys
 	php
 	sei
-	jsr legacy_translate
+	jsr chan_translate
 	sty chyr
 	sta chac
 	jsr setchan
@@ -494,9 +481,6 @@ store	jsr loadbase
 	sta (chbuf),y
 	jmp cretv
 	.)
-#else
-&legacy_ungetc = notimp
-#endif
 
 ; Called with kernel memory mapped and serialized, as in streams.a65.
 &sig_fgpid .(
@@ -516,17 +500,6 @@ done
 	rts
 	.)
 
-&legacy_frechan
-	lda #SC_FRE
-&legacy_chancmd
-	jsr memsys
-	php
-	sei
-	cmp #SC_GET
-	beq chancmd_mapped
-	jsr legacy_translate
-	jmp chancmd_mapped
-
 &&getchan lda #SC_GET
 	.byt $2c
 &&frechan lda #SC_FRE
@@ -535,15 +508,16 @@ done
 	jsr memsys
 	php
 	sei
-&chancmd_mapped
 	sty chyr
 	cmp #SC_GET
-	bne a0
+	bne translate
 	jmp findnew
-a0	sta chac
+translate jsr chan_translate
+	sta chac
 	jsr setchan
 	bcc valid
-	jmp badchan
+	lda #E_ILLPAR
+	jmp cerr
 valid
 	ldy chyr
 	lda chac

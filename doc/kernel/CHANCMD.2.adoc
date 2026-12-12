@@ -7,7 +7,7 @@ CHANCMD - execute a channel command
 == SYNOPSIS
 Input::
 	* AC - command
-	* XR - channel number, except for `SC_GET`
+	* XR - channel number or standard-stream alias, except for `SC_GET`
 	* YR - command parameter, where applicable
 Call::
 	jsr CHANCMD
@@ -16,8 +16,8 @@ Output::
 	* C=1 - AC contains an error or status code
 
 YR is preserved except for `SC_NUMBYTES`, `SC_RWCNT`, `SC_ESTAT` and
-`SC_GETFGPID`. XR may be modified; in particular, `SC_GET` returns the new
-channel in XR.
+`SC_GETFGPID`. XR may be modified; standard-stream aliases are translated, and `SC_GET`
+ignores XR and returns the new channel in XR.
 
 == DESCRIPTION
 Commands use the `SC_*` constants in link:../../include/kdefs.i65[kdefs.i65].
@@ -76,4 +76,5 @@ link:GETCHAN.2.adoc[GETCHAN(2)],
 link:FRECHAN.2.adoc[FRECHAN(2)],
 link:CPUT.2.adoc[CPUT(2)],
 link:CGET.2.adoc[CGET(2)],
+link:CUNGET.2.adoc[CUNGET(2)],
 link:STRCMD.2.adoc[STRCMD(2)]

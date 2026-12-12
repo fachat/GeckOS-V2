@@ -85,6 +85,7 @@
 #define		CPUT	  OSA2KERNEL+$75
 #define		CGET	  OSA2KERNEL+$78
 #define		CHANCMD	  OSA2KERNEL+$7b
+#define		CUNGET	  OSA2KERNEL+$7e
 
 #endif
 
@@ -102,11 +103,11 @@ jmp setblk
 
 #ifdef NEED_NGBUFFERS
 jmp getchan
-jmp legacy_frechan
-jmp legacy_cput
-jmp legacy_cget
-jmp legacy_ungetc
-jmp legacy_chancmd
+jmp frechan
+jmp cput
+jmp cget
+jmp cunget
+jmp chancmd
 #else
 jmp getstr
 jmp frestr
@@ -163,6 +164,7 @@ jmp frechan
 jmp cput
 jmp cget
 jmp chancmd
+jmp cunget
 #endif
 
 #endif
