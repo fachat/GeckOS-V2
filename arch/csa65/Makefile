@@ -1,5 +1,7 @@
 
-OSA2KERNEL=57856	# $e200
+#OSA2KERNEL=57856	# $e200
+OSA2KERNEL=57344	# $e000
+#OSA2KERNEL=49152	# $c000 for testing
 LIB6502=$(shell echo $$(( $(OSA2KERNEL) - 45 * 3 )))
 
 XA=xa -k -XMASM 
@@ -22,10 +24,11 @@ info: csakernel.o65 csalib.o65
 	${FILE} $^
 
 csakernel.bin: ../../kernel/*.a65 kernel/*.a65 csakernel.a65
-	@echo "Building kernel at 0xE400 (with gap at E800-EFFF)"
+	@echo "Building kernel at 0xE000 (with gap at E800-EFFF)"
 	${XA} -I../.. -I../../include -P $@.lst -R -bt $(OSA2KERNEL) -bz 8 -bd 768 -bb 2048 \
 		-DROMTEST \
 		-DSPLITKENV=61440 \
+		-DSPLITKENV_LIMIT=59392 \
 		-l csakernel.lab \
 		-o csakernel.o65 \
 		csakernel.a65
@@ -33,10 +36,11 @@ csakernel.bin: ../../kernel/*.a65 kernel/*.a65 csakernel.a65
 	${RELOC} -xt -o csakernel.bin csakernel.o65
 
 csakernel_romtest.bin: ../../kernel/*.a65 kernel/*.a65 csakernel.a65
-	@echo "Building kernel at 0xE400 (with gap at E800-EFFF)"
-	${XA} -I../.. -I../../include -R -bt 58368 -bz 8 -bd 768 -bb 2048 \
+	@echo "Building kernel at 0xE000 (with gap at E800-EFFF)"
+	${XA} -I../.. -I../../include -R -bt $(OSA2KERNEL) -bz 8 -bd 768 -bb 2048 \
 		-DROMTEST \
 		-DSPLITKENV=61440 \
+		-DSPLITKENV_LIMIT=59392 \
 		-l csakernel_romtest.lab \
 		-o csakernel_romtest.o65 \
 		csakernel.a65
@@ -47,12 +51,12 @@ csakernel_romtest.bin: ../../kernel/*.a65 kernel/*.a65 csakernel.a65
 # overlap with a) space needed by lib6502 progs here (init),
 # and the zalloc/malloc-able memory
 csalib.bin: ../../lib6502/*.a65 csalib.a65
-	@echo "Building lib at 0xCC00"
+	@echo "Building lib at 0xC600"
 	# note: ROMSTART here is shared ROM, so start of lib6502
-	${XA} -I../.. -I../../include -R -bt 51200 -bz 8 -bd 768 -bb 1536 \
+	${XA} -I../.. -I../../include -R -bt 50688 -bz 8 -bd 768 -bb 1536 \
 		-DOSA2KERNEL=$(OSA2KERNEL) \
 		-DLIB6502=$(LIB6502) \
-		-DROMSTART=51200 \
+		-DROMSTART=50688 \
 		-l csalib.lab \
 		-o csalib.o65 \
 		csalib.a65

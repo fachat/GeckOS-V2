@@ -44,13 +44,13 @@ map	tya
 	sta trgp
 
 kernel	ldy #>$6000	; from $6000
-	lda #>OSA2KERNEL; to $e200
+	lda #>OSA2KERNEL; to kernel start
 	ldx #>(1-OSA2KERNEL) ; 7k (to $ffff)
 	jsr copy
 
 lib	ldy #>$4000	; from $4000
-	lda #>$c800	; to $c800
-	ldx #>(OSA2KERNEL-$c800) ; 7k (to $e3ff)
+	lda #>$c600	; to $c600
+	ldx #>(OSA2KERNEL-$c600) ; 7k (to $e3ff)
 	jsr copy
 
 rom	ldy #>$0800	; from $0800

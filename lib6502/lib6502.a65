@@ -66,6 +66,8 @@ notimp  lda #E_NOTIMP
         sec
         rts
 
+#echo lib6502 code ends at
+#print *
 
 #ifndef LIB6502START
 

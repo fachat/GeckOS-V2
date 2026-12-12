@@ -1,5 +1,5 @@
 
-OSA2KERNEL=57856        # $e200
+OSA2KERNEL=57344        # $e000
 
 BASE=../../../dist/osabase.d80
 TRG=geckoscsa.d80

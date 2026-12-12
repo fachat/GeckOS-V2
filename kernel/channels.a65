@@ -489,6 +489,37 @@ empt1	lda #E_SEMPTY
 	jmp cerr
 	.)
 
+; sig_fgpid: force the foreground PID on an in-range physical channel.
+; In: X=physical channel number, A=PID; kernel memory mapped and serialized.
+; Out: field updated (no change if X is out of range); A/X/Y preserved.
+; Clobbers flags and, for an in-range channel, chptr/chnew/chac.
+&sig_fgpid .(
+	cpx #NGCHAN_NUM
+	bcs done
+	sta chac
+	tya
+	pha
+	jsr setptr
+	ldy #CH_FGPID
+	lda chac
+	sta (chptr),y
+	pla
+	tay
+	lda chac
+done
+	rts
+	.)
+
+#ifdef SPLITKENV
+#ifdef SPLITKENV_LIMIT
+#print *
+        .assert * <= SPLITKENV_LIMIT, "kernel code overlaps I/O window"
+#endif
+#print *
+#print SPLITKENV
+        .dsb SPLITKENV-*, $ff
+#endif
+
 ; cunget: X=channel/alias, A=byte to prepend to receive ring.
 ; C=0/A=byte on success; C=1/A=error on invalid channel, no reader or full.
 ; Y preserved; X resolved. Wraps offset zero to size-1, including size 256.
@@ -536,26 +567,6 @@ store	jsr loadbase
 &&cunget = notimp
 #endif
 
-; sig_fgpid: force the foreground PID on an in-range physical channel.
-; In: X=physical channel number, A=PID; kernel memory mapped and serialized.
-; Out: field updated (no change if X is out of range); A/X/Y preserved.
-; Clobbers flags and, for an in-range channel, chptr/chnew/chac.
-&sig_fgpid .(
-	cpx #NGCHAN_NUM
-	bcs done
-	sta chac
-	tya
-	pha
-	jsr setptr
-	ldy #CH_FGPID
-	lda chac
-	sta (chptr),y
-	pla
-	tay
-	lda chac
-done
-	rts
-	.)
 
 ; getchan: no inputs; allocate a channel and buffer, or return C=1/A=error.
 ; On success C=0, A=E_OK, X=new channel; Y preserved.

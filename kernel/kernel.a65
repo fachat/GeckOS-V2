@@ -51,7 +51,7 @@
 #ifndef ROM		/* to allow independend test assembles */
 #define   ROM
 
-	.word $2000
+	.word $e000
 	*= $f000
 
 #define   CMOSCPU
@@ -99,16 +99,50 @@ KENV=*
 #print KENV
 #include  "kernel/kenv.a65"
 
+/* needs to be behind env.a65 as it uses SYSBUF */
+FILES=*
+#print FILES
+#include  "kernel/files.a65"
+
+/* needs to be behind env.a65 as it uses SYSBUF */
+DEVICES=*
+#print DEVICES
+#include  "kernel/devices.a65"
+
 #ifdef NEED_NGBUFFERS
-#include  "kernel/usercopy.a65"
-#include  "kernel/buffers.a65"
+CHANNELS=*
+#print CHANNELS
 #include  "kernel/channels.a65"
+
+BUFFERS=*
+#print BUFFERS
+#include  "kernel/buffers.a65"
 #endif
 
-#ifdef SPLITKENV
+#ifdef SPLITKENVX
+#ifdef SPLITKENV_LIMIT
+#print *
+	.assert * <= SPLITKENV_LIMIT, "kernel code overlaps I/O window"
+#endif
 #print *
 #print SPLITKENV
 	.dsb SPLITKENV-*, $ff
+#endif
+
+USERCOPY=*
+#print USERCOPY
+#include  "kernel/usercopy.a65"
+
+
+#else
+#ifdef SPLITKENV
+#ifdef SPLITKENV_LIMIT
+	.assert * <= SPLITKENV_LIMIT, "kernel code overlaps I/O window"
+#endif
+#print *
+#print SPLITKENV
+	.dsb SPLITKENV-*, $ff
+#endif
 #endif
 
 STREAMS=*
@@ -116,15 +150,6 @@ STREAMS=*
 #ifndef NEED_NGBUFFERS
 #include  "kernel/streams.a65"
 #endif
-;STREAMS_LEN=*-STREAMS
-;#print STREAMS_LEN
-
-/* needs to be behind env.a65 as it uses SYSBUF */
-FILES=*
-#print FILES
-#include  "kernel/files.a65"
-;FILES_LEN=*-FILES
-;#print FILES_LEN
 
 #ifdef SPLIT1K
 #print *
@@ -132,24 +157,11 @@ FILES=*
 	.dsb SPLIT1K-*, $ff
 #endif
 
-;#ifdef SPLIT2K
-;#print *
-;#print SPLIT2K
-;	.dsb SPLIT2K-*, $ff
-;#endif
-
 TASKS=*
 #print TASKS
 #include  "kernel/tasks.a65"
 ;TASKS_LEN=*-TASKS
 ;#print TASKS_LEN
-
-/* needs to be behind env.a65 as it uses SYSBUF */
-DEVICES=*
-#print DEVICES
-#include  "kernel/devices.a65"
-;DEVICES_LEN=*-DEVICES
-;#print DEVICES_LEN
 
 /* WARNING: init.a65 must be in the last 4k, to enable correct MMU mapping */
 INIT=*
