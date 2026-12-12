@@ -22,6 +22,8 @@ Allocates a channel and a kernel ring buffer. The channel initially has one
 reader and one writer, and its send and receive buffer records refer to the
 same kernel buffer. The buffer starts empty and has room for `NGBUF_SIZE-1`
 bytes. `NGBUF_SIZE` defaults to 64; the implemented sizes are 32, 64 and 128.
+Channel buffer lengths are limited to 256 bytes; a 256-byte ring holds at
+most 255 bytes.
 
 The channel API is available when the kernel is built with `NEED_NGBUFFERS`.
 `NGCHAN_NUM` sets the number of channels (default 8, range 1..127);

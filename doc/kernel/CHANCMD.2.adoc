@@ -33,7 +33,8 @@ SC_FRE (6):: Release a reader and writer, as in link:FRECHAN.2.adoc[FRECHAN(2)].
 SC_STAT (7):: Return the channel status in AC. `E_OK` has C=0; the other
 statuses below have C=1.
 SC_NUMBYTES (8):: Return the number of bytes in the receive buffer, low byte
-in AC and high byte in YR, with C=0.
+in AC and high byte (always zero for buffers of at most 256 bytes) in YR,
+with C=0.
 SC_RWCNT (9):: Return the writer count in AC and the reader count in YR, with
 C=0. `SC_RWANZ` is a deprecated alias.
 SC_ESTAT (10):: Return the error-state byte in YR and the `SC_STAT` result

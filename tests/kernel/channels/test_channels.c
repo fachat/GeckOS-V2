@@ -15,9 +15,9 @@ enum {
 	SC_FGPID, SC_FGSIG, SC_GETFGPID,
 	NOTIMP = 255, ILLPAR = 253, NOMEM = 252, NOSTR = 251, SFULL = 250,
 	SEMPTY = 249, EOF_ERR = 246, NUL = 245,
-	CB_ADDR = 0, CB_END = 2, CB_TYPE = 4, CB_TASK = 8, CB_RD = 9,
-	CB_WR = 11, CB_ID = 13, CH_RECV = 14, CH_CNTW = 28, CH_CNTR = 29,
-	CH_ESTAT = 30, CH_FGPID = 31, CH_LEN = 32, BT_RING = 2, LARGE = 0x5000
+	CB_ADDR = 0, CB_SIZE = 2, CB_TYPE = 3, CB_TASK = 6, CB_RD = 7,
+	CB_WR = 8, CB_ID = 9, CH_RECV = 10, CH_CNTW = 20, CH_CNTR = 21,
+	CH_ESTAT = 22, CH_FGPID = 23, CH_LEN = 24, BT_RING = 2, LARGE = 0x3500
 };
 
 static Sim6502 cpu;
@@ -100,10 +100,10 @@ static int check_new(int n, int id)
 	for (b = 0; b < 2; b++) {
 		int buf = base + b * CH_RECV;
 		CHECK(word(buf + CB_ADDR) == addr);
-		CHECK(word(buf + CB_END) == addr + size);
+		CHECK(cpu.mem[buf + CB_SIZE] == size);
 		CHECK(cpu.mem[buf + CB_TYPE] == BT_RING);
 		CHECK(cpu.mem[buf + CB_TASK] == 0xff);
-		CHECK(word(buf + CB_RD) == addr && word(buf + CB_WR) == addr);
+		CHECK(cpu.mem[buf + CB_RD] == 0 && cpu.mem[buf + CB_WR] == 0);
 		CHECK(cpu.mem[buf + CB_ID] == id);
 	}
 	CHECK(cpu.mem[base + CH_CNTW] == 1 && cpu.mem[base + CH_CNTR] == 1);
@@ -147,12 +147,12 @@ static int test_ring(void)
 	CHECK(call(CHANCMD, SC_STAT, 0, 0) && ERR(SEMPTY));
 	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0x55) && OK() && cpu.a == 0 && cpu.y == 0);
 	CHECK(call(CPUT, 0x42, 0, 0x33) && OK() && cpu.a == 0x42 && cpu.y == 0x33);
-	CHECK(word(ch(0) + CB_WR) == addr);
-	CHECK(word(ch(0) + CB_WR + CH_RECV) == addr + 1);
+	CHECK(cpu.mem[ch(0) + CB_WR] == 0);
+	CHECK(cpu.mem[ch(0) + CB_WR + CH_RECV] == 1);
 	CHECK(cpu.mem[addr] == 0x42);
 	CHECK(call(CHANCMD, SC_STAT, 0, 0) && OK() && cpu.a == 0);
 	CHECK(call(CGET, 0, 0, 0x33) && OK() && cpu.a == 0x42 && cpu.y == 0x33);
-	CHECK(word(ch(0) + CB_RD + CH_RECV) == addr + 1);
+	CHECK(cpu.mem[ch(0) + CB_RD + CH_RECV] == 1);
 	CHECK(call(CGET, 0, 0, 0) && ERR(SEMPTY));
 
 	/* wrap around several times with a varying fill level */
@@ -161,10 +161,8 @@ static int test_ring(void)
 		CHECK(call(CPUT, ~n, 0, 0) && OK());
 		CHECK(call(CGET, 0, 0, 0) && OK() && cpu.a == (n & 255));
 		CHECK(call(CGET, 0, 0, 0) && OK() && cpu.a == (~n & 255));
-		CHECK(word(ch(0) + CB_RD + CH_RECV) >= addr);
-		CHECK(word(ch(0) + CB_RD + CH_RECV) < addr + size);
-		CHECK(word(ch(0) + CB_WR + CH_RECV) >= addr);
-		CHECK(word(ch(0) + CB_WR + CH_RECV) < addr + size);
+		CHECK(cpu.mem[ch(0) + CB_RD + CH_RECV] < size);
+		CHECK(cpu.mem[ch(0) + CB_WR + CH_RECV] < size);
 	}
 	for (i = 0; i < cap; i++)
 		CHECK(call(CPUT, i + 1, 0, 0) && OK());
@@ -176,7 +174,7 @@ static int test_ring(void)
 	CHECK(call(CGET, 0, 0, 0) && ERR(SEMPTY));
 
 	/* the send buffer was bypassed */
-	CHECK(word(ch(0) + CB_RD) == addr && word(ch(0) + CB_WR) == addr);
+	CHECK(cpu.mem[ch(0) + CB_RD] == 0 && cpu.mem[ch(0) + CB_WR] == 0);
 
 	/* a second channel is independent */
 	CHECK(call(GETCHAN, 0, 0, 0) && OK() && cpu.x == 1);
@@ -195,45 +193,59 @@ static int test_ring(void)
 
 static int test_owned(void)
 {
-	int id = nbuf - 1, addr = pool + id * size;
+	int id = nbuf - 1, addr = pool + id * size, i;
 	CHECK(fresh());
 	CHECK(call(GETCHAN, 0, 0, 0) && OK());
 	cpu.mem[ch(0) + CH_RECV + CB_TASK] = 5;
 	CHECK(call(CPUT, 0x99, 0, 0) && OK());
-	CHECK(word(ch(0) + CB_WR) == addr + 1 && cpu.mem[addr] == 0x99);
-	CHECK(word(ch(0) + CH_RECV + CB_WR) == addr);
+	CHECK(cpu.mem[ch(0) + CB_WR] == 1 && cpu.mem[addr] == 0x99);
+	CHECK(cpu.mem[ch(0) + CH_RECV + CB_WR] == 0);
 	CHECK(call(CGET, 0, 0, 0) && ERR(SEMPTY));
 	CHECK(call(CHANCMD, SC_STAT, 0, 0) && ERR(SEMPTY));
 
-	/* buffers larger than 256 bytes, wrapping at the end address */
-	setword(ch(0) + CH_RECV + CB_ADDR, LARGE);
-	setword(ch(0) + CH_RECV + CB_END, LARGE + 0x300);
-	setword(ch(0) + CH_RECV + CB_RD, LARGE + 0x200);
-	setword(ch(0) + CH_RECV + CB_WR, LARGE + 0x10);
-	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0) && OK() &&
-		cpu.a == 0x10 && cpu.y == 1);
-	setword(ch(0) + CH_RECV + CB_RD, LARGE + 0x10);
-	setword(ch(0) + CH_RECV + CB_WR, LARGE + 0x2ff);
-	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0) && OK() &&
-		cpu.a == 0xef && cpu.y == 2);
+	/* Exercise a 256-byte ring, including indexed page crossing. */
+	setword(ch(0) + CH_RECV + CB_ADDR, LARGE + 3);
+	cpu.mem[ch(0) + CH_RECV + CB_SIZE] = 0;
+	cpu.mem[ch(0) + CH_RECV + CB_RD] = 0x10;
+	cpu.mem[ch(0) + CH_RECV + CB_WR] = 0xff;
+	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0) && OK() && cpu.a == 0xef && cpu.y == 0);
 	cpu.mem[ch(0) + CH_RECV + CB_TASK] = 0xff;
-	cpu.mem[LARGE + 0x2ff] = 0xaa;
 	CHECK(call(CPUT, 0x77, 0, 0) && OK());
-	CHECK(word(ch(0) + CH_RECV + CB_WR) == LARGE);
-	CHECK(cpu.mem[LARGE + 0x2ff] == 0x77);
-	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0) && OK() &&
-		cpu.a == 0xf0 && cpu.y == 2);
-	setword(ch(0) + CH_RECV + CB_RD, LARGE + 0x2ff);
+	CHECK(cpu.mem[ch(0) + CH_RECV + CB_WR] == 0);
+	CHECK(cpu.mem[LARGE + 3 + 0xff] == 0x77);
+	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0) && OK() && cpu.a == 0xf0 && cpu.y == 0);
+	cpu.mem[ch(0) + CH_RECV + CB_RD] = 0xff;
 	CHECK(call(CGET, 0, 0, 0) && OK() && cpu.a == 0x77);
-	CHECK(word(ch(0) + CH_RECV + CB_RD) == LARGE);
+	CHECK(cpu.mem[ch(0) + CH_RECV + CB_RD] == 0);
 	CHECK(call(CGET, 0, 0, 0) && ERR(SEMPTY));
-	/* one byte below the read pointer is full */
-	setword(ch(0) + CH_RECV + CB_RD, LARGE + 0x11);
-	setword(ch(0) + CH_RECV + CB_WR, LARGE + 0x10);
+	cpu.mem[ch(0) + CH_RECV + CB_RD] = 0x11;
+	cpu.mem[ch(0) + CH_RECV + CB_WR] = 0x10;
 	CHECK(call(CPUT, 1, 0, 0) && ERR(SFULL));
-	setword(ch(0) + CH_RECV + CB_RD, LARGE);
-	setword(ch(0) + CH_RECV + CB_WR, LARGE + 0x2ff);
+	cpu.mem[ch(0) + CH_RECV + CB_RD] = 0;
+	cpu.mem[ch(0) + CH_RECV + CB_WR] = 0xff;
 	CHECK(call(CPUT, 1, 0, 0) && ERR(SFULL));
+	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0) && OK() && cpu.a == 255 && cpu.y == 0);
+	/* A non-power-of-two length wraps at its actual boundary. */
+	cpu.mem[ch(0) + CH_RECV + CB_SIZE] = 7;
+	cpu.mem[ch(0) + CH_RECV + CB_RD] = 5;
+	cpu.mem[ch(0) + CH_RECV + CB_WR] = 6;
+	CHECK(call(CPUT, 0x88, 0, 0) && OK());
+	CHECK(cpu.mem[ch(0) + CH_RECV + CB_WR] == 0);
+	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0) && OK() && cpu.a == 2 && cpu.y == 0);
+	CHECK(call(CGET, 0, 0, 0) && OK());
+	CHECK(call(CGET, 0, 0, 0) && OK() && cpu.a == 0x88);
+
+	cpu.mem[ch(0) + CH_RECV + CB_SIZE] = 0;
+	CHECK(call(CHANCMD, SC_CLR, 0, 0) && OK());
+	for (i = 0; i < 255; i++)
+		CHECK(call(CPUT, i, 0, 0) && OK());
+	CHECK(call(CPUT, 42, 0, 0) && ERR(SFULL));
+	CHECK(call(CHANCMD, SC_NUMBYTES, 0, 0) && OK() && cpu.a == 255 && cpu.y == 0);
+	for (i = 0; i < 255; i++)
+		CHECK(call(CGET, 0, 0, 0) && OK() && cpu.a == i);
+	CHECK(call(CPUT, 0x42, 0, 0) && OK());
+	CHECK(call(CGET, 0, 0, 0) && OK() && cpu.a == 0x42);
+	CHECK(call(CGET, 0, 0, 0) && ERR(SEMPTY));
 	return 1;
 }
 

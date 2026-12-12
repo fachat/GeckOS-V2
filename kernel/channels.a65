@@ -22,10 +22,9 @@
  *             SC_GET allocates a channel like getchan.
  *
  * Each channel has a send and a receive buffer, both with the layout
- * below. The first part matches the buffer definition block of the
- * adoc ("length" being replaced by the end address). Read and write
- * pointers are absolute addresses, the end address is exclusive. A ring
- * buffer is empty when read == write, so it holds at most size-1 bytes.
+ * below. Length and read/write offsets are bytes; length 0 means 256.
+ * A ring is empty when read == write, so it holds at most size-1 bytes.
+ * CBUF will need to translate its external buffer definition.
  *
  * When a channel is created, one system buffer (task <-1) is used for
  * both directions. CPUT then stores the byte directly in the receive
@@ -42,15 +41,15 @@
 #define BT_RING		2	/* buffer type "ring" */
 
 #define CB_ADDR		0	/* start address */
-#define CB_END		2	/* end address (exclusive) */
-#define CB_TYPE		4
-#define CB_FLAGS	5
-#define CB_AMOUNT	6	/* reserved for the extended definition */
-#define CB_TASK		8	/* owner; <-1 is the kernel */
-#define CB_RD		9	/* read pointer */
-#define CB_WR		11	/* write pointer */
-#define CB_ID		13	/* buffer ID for kernel buffers */
-#define CB_LEN		14
+#define CB_SIZE		2	/* length, 0 means 256 */
+#define CB_TYPE		3
+#define CB_FLAGS	4
+#define CB_AMOUNT	5	/* reserved for the extended definition */
+#define CB_TASK		6	/* owner; <-1 is the kernel */
+#define CB_RD		7	/* read offset */
+#define CB_WR		8	/* write offset */
+#define CB_ID		9	/* buffer ID for kernel buffers */
+#define CB_LEN		10
 
 #define CH_SEND		0
 #define CH_RECV		CB_LEN
@@ -58,7 +57,7 @@
 #define CH_CNTR		CH_CNTW+1	/* reader count */
 #define CH_ESTAT	CH_CNTW+2
 #define CH_FGPID	CH_CNTW+3
-#define CH_LEN		32
+#define CH_LEN		24
 
 	.(
 
@@ -72,8 +71,7 @@ chyr	.dsb 1
 chac	.dsb 1
 chnum	.dsb 1
 chid	.dsb 1
-chnew	.dsb 2
-chtmp	.dsb 2
+chnew	.dsb 1
 	.text
 
 &&inichan .(
@@ -92,6 +90,7 @@ loop	jsr setptr
 
 ; chptr = address of channel X; clobbers A
 setptr	.(
+	; 24*X = 3*(8*X)
 	lda #0
 	sta chptr
 	txa
@@ -101,12 +100,30 @@ setptr	.(
 	ror chptr
 	lsr
 	ror chptr
+	lsr
+	ror chptr
+	lsr
+	ror chptr
+	sta chptr+1
 	pha
+	asl
+	sta chptr+1
+	lda chptr
+	sta chnew
+	asl
+	bcc nohigh
+	inc chptr+1
+nohigh	clc
+	adc chnew
+	sta chptr
+	pla
+	adc chptr+1
+	sta chptr+1
 	lda chptr
 	clc
 	adc #<chans
 	sta chptr
-	pla
+	lda chptr+1
 	adc #>chans
 	sta chptr+1
 	rts
@@ -165,50 +182,22 @@ isempty	.(
 	lda (bptr),y
 	ldy #CB_WR
 	cmp (bptr),y
-	bne x
-	ldy #CB_RD+1
-	lda (bptr),y
-	ldy #CB_WR+1
-	cmp (bptr),y
-x	rts
+	rts
 	.)
 
-; chbuf = write pointer, chnew = next write pointer; C=1 if the buffer is full
+; chnew = next write offset; C=1 if the buffer is full
 nextwr	.(
 	ldy #CB_WR
 	lda (bptr),y
-	sta chbuf
-	iny
-	lda (bptr),y
-	sta chbuf+1
 	clc
-	lda chbuf
 	adc #1
-	sta chnew
-	lda chbuf+1
-	adc #0
-	sta chnew+1
-	ldy #CB_END
-	lda (bptr),y
-	cmp chnew
+	ldy #CB_SIZE
+	cmp (bptr),y
 	bne nowrap
-	iny
-	lda (bptr),y
-	cmp chnew+1
-	bne nowrap
-	ldy #CB_ADDR
-	lda (bptr),y
-	sta chnew
-	iny
-	lda (bptr),y
-	sta chnew+1
-nowrap	ldy #CB_RD
-	lda (bptr),y
-	cmp chnew
-	bne ok
-	iny
-	lda (bptr),y
-	cmp chnew+1
+	lda #0
+nowrap	sta chnew
+	ldy #CB_RD
+	cmp (bptr),y
 	bne ok
 	sec
 	rts
@@ -216,18 +205,29 @@ ok	clc
 	rts
 	.)
 
+; Load the base address of the buffer at bptr.
+loadbase .(
+	ldy #CB_ADDR
+	lda (bptr),y
+	sta chbuf
+	iny
+	lda (bptr),y
+	sta chbuf+1
+	rts
+	.)
+
 ; store chac in the buffer at bptr; C=1 if full
 ringput	.(
 	jsr nextwr
 	bcs full
-	ldy #0
+	jsr loadbase
+	ldy #CB_WR
+	lda (bptr),y
+	tay
 	lda chac
 	sta (chbuf),y
 	ldy #CB_WR
 	lda chnew
-	sta (bptr),y
-	iny
-	lda chnew+1
 	sta (bptr),y
 	clc
 full	rts
@@ -237,39 +237,22 @@ full	rts
 ringget	.(
 	jsr isempty
 	beq empty
+	jsr loadbase
 	ldy #CB_RD
 	lda (bptr),y
-	sta chbuf
+	tay
+	lda (chbuf),y
+	pha
+	tya
 	clc
 	adc #1
-	sta chnew
-	iny
-	lda (bptr),y
-	sta chbuf+1
-	adc #0
-	sta chnew+1
-	ldy #CB_END
-	lda (bptr),y
-	cmp chnew
+	ldy #CB_SIZE
+	cmp (bptr),y
 	bne nowrap
-	iny
-	lda (bptr),y
-	cmp chnew+1
-	bne nowrap
-	ldy #CB_ADDR
-	lda (bptr),y
-	sta chnew
-	iny
-	lda (bptr),y
-	sta chnew+1
+	lda #0
 nowrap	ldy #CB_RD
-	lda chnew
 	sta (bptr),y
-	iny
-	lda chnew+1
-	sta (bptr),y
-	ldy #0
-	lda (chbuf),y
+	pla
 	clc
 	rts
 empty	sec
@@ -283,49 +266,20 @@ count	.(
 	ldy #CB_RD
 	sec
 	sbc (bptr),y
-	sta chnew
-	ldy #CB_WR+1
-	lda (bptr),y
-	ldy #CB_RD+1
-	sbc (bptr),y
-	sta chnew+1
 	bcs done
-	ldy #CB_END
-	lda (bptr),y
-	ldy #CB_ADDR
-	sec
-	sbc (bptr),y
-	sta chtmp
-	ldy #CB_END+1
-	lda (bptr),y
-	ldy #CB_ADDR+1
-	sbc (bptr),y
-	sta chtmp+1
+	ldy #CB_SIZE
 	clc
-	lda chnew
-	adc chtmp
-	sta chnew
-	lda chnew+1
-	adc chtmp+1
-	sta chnew+1
-done	lda chnew
-	ldy chnew+1
+	adc (bptr),y
+done	ldy #0
 	rts
 	.)
 
-; read and write pointers = start address of the buffer at bptr
+; Reset read and write offsets.
 rewind	.(
-	ldy #CB_ADDR
-	lda (bptr),y
+	lda #0
 	ldy #CB_RD
 	sta (bptr),y
 	ldy #CB_WR
-	sta (bptr),y
-	ldy #CB_ADDR+1
-	lda (bptr),y
-	ldy #CB_RD+1
-	sta (bptr),y
-	ldy #CB_WR+1
 	sta (bptr),y
 	rts
 	.)
@@ -335,23 +289,11 @@ inibuf1	.(
 	ldy #CB_ADDR
 	lda chbuf
 	sta (bptr),y
-	ldy #CB_RD
-	sta (bptr),y
-	ldy #CB_WR
-	sta (bptr),y
-	clc
-	adc #<NGBUF_SIZE
-	ldy #CB_END
-	sta (bptr),y
 	ldy #CB_ADDR+1
 	lda chbuf+1
 	sta (bptr),y
-	ldy #CB_RD+1
-	sta (bptr),y
-	ldy #CB_WR+1
-	sta (bptr),y
-	adc #>NGBUF_SIZE
-	ldy #CB_END+1
+	lda #<NGBUF_SIZE
+	ldy #CB_SIZE
 	sta (bptr),y
 	lda #BT_RING
 	ldy #CB_TYPE
@@ -361,7 +303,9 @@ inibuf1	.(
 	sta (bptr),y
 	ldy #CB_AMOUNT
 	sta (bptr),y
-	iny
+	ldy #CB_RD
+	sta (bptr),y
+	ldy #CB_WR
 	sta (bptr),y
 	lda #<-1
 	ldy #CB_TASK
@@ -530,50 +474,22 @@ reader	lda #CH_RECV
 	jsr setb
 	ldy #CB_RD
 	lda (bptr),y
-	sta chnew
-	iny
-	lda (bptr),y
-	sta chnew+1
-	ldy #CB_ADDR
-	lda (bptr),y
-	cmp chnew
 	bne decptr
-	iny
+	ldy #CB_SIZE
 	lda (bptr),y
-	cmp chnew+1
-	bne decptr
-	ldy #CB_END
-	lda (bptr),y
-	sta chnew
-	iny
-	lda (bptr),y
-	sta chnew+1
 decptr	sec
-	lda chnew
 	sbc #1
 	sta chnew
-	lda chnew+1
-	sbc #0
-	sta chnew+1
 	ldy #CB_WR
-	lda (bptr),y
-	cmp chnew
-	bne store
-	iny
-	lda (bptr),y
-	cmp chnew+1
+	cmp (bptr),y
 	bne store
 	lda #E_SFULL
 	jmp cerr
-store	ldy #CB_RD
+store	jsr loadbase
+	ldy #CB_RD
 	lda chnew
 	sta (bptr),y
-	sta chbuf
-	iny
-	lda chnew+1
-	sta (bptr),y
-	sta chbuf+1
-	ldy #0
+	tay
 	lda chac
 	sta (chbuf),y
 	jmp cretv

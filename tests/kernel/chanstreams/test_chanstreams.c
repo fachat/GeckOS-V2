@@ -278,7 +278,7 @@ static int foreground(void)
 
 static int jump_table(void)
 {
-	int i;
+	int i, recv;
 	CHECK(setup());
 	CHECK(call(OLD_GETSTR, 0, 0xfd, 0x33) && result(0, 0) && c.x == 0);
 	CHECK(call(NEW_GETCHAN, 0, 0, 0x33) && result(0, 0) && c.x == 1);
@@ -311,6 +311,17 @@ static int jump_table(void)
 	initial_i = C6502_I;
 	CHECK(call(OLD_UNGETC, 0x77, 2, 0) && result(0x77, 0));
 	CHECK(call(OLD_GETC, 0, 2, 0) && result(0x77, 0));
+	/* A 256-byte ring: push backwards across offset zero and a page. */
+	recv = (c.mem[BASE + 23] | (c.mem[BASE + 24] << 8)) + 2 * 24 + 10;
+	c.mem[recv] = 3; c.mem[recv + 1] = 0x35; c.mem[recv + 2] = 0;
+	c.mem[recv + 7] = 0; c.mem[recv + 8] = 0;
+	for (i = 0; i < 255; i++)
+		CHECK(call(OLD_UNGETC, i, 2, 0) && result(i, 0));
+	CHECK(call(OLD_UNGETC, 0, 2, 0) && result(SFULL, 1));
+	CHECK(call(NEW_CHANCMD, NUMBYTES, 2, 0) && result(255, 0) && c.y == 0);
+	for (i = 254; i >= 0; i--)
+		CHECK(call(OLD_GETC, 0, 2, 0) && result(i, 0));
+	CHECK(call(OLD_GETC, 0, 2, 0) && result(SEMPTY, 1));
 	return 1;
 }
 
