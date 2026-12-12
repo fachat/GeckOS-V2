@@ -33,7 +33,7 @@
 
 #define   NOMMU   
 #undef 	  CMOSCPU		/* ... and no CMOS cpu */
-#define	  VIDPAGE 14*16
+#define	  VIDPAGE $c4
 #define	  SHORTLINE		/* prepare for 40 col screen */
 #define	  RAMTEST
 #define	  NOMIRRORMEM
@@ -148,7 +148,7 @@
 
 #include  "kernel.i65"
 
-#define	STDIOADDR	$d000
+#define	STDIOADDR	$c400
 
 	; define the load address for the loader
 	; 
@@ -270,16 +270,15 @@ end_auto
 
 #include  "lib6502/lib6502.a65"
 
-/************* fill not used area (I/O, screens)	*/
+/************* fill not used area (screens and I/O)	*/
 
-#if $d000-* < 0
+#if STDIOADDR-* < 0
 #echo "Error after lib6502"
 #print *
 #endif
 
-.dsb $d000-*,<-1
-.dsb $1c00, <-1			/* from d000 to f000 
-				   ($e000-ebff is screen buffer) */
+.dsb STDIOADDR-*,<-1
+.dsb $1c00, <-1			/* $c400-$cfff screens; $d000-$dfff I/O */
 
 /************* Kernel					*/
           

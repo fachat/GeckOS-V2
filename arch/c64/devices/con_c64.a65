@@ -67,13 +67,10 @@ console_init .(
 	.)
 
 /*
- * For the C64 we put the video screen memory to $e000-$e800, i.e.
- * we have two possible screens only. The area from $e800-$ec00
+ * For the C64 we put the video screen memory to $c400-$cbff, i.e.
+ * we have two possible screens only. The area from $cc00-$cfff
  * is used for the colour information for the screen that is
  * currently not used.
- *
- * We need $ec00-$efff for the
- * stdlib. 
  *
  * We use the std charom at $d000 in the RAM under I/O that
  * the VIC doesn't see. The boot loader has to copy the charom there.
@@ -112,7 +109,7 @@ inivid	.(
         lda C64CIA2+CIA_PRA
         and #%11111100
 	ora #3-((VIDPAGE & %11000000) >> 6)
-        sta C64CIA2+CIA_PRA           ; change to uppermost page ($c000-)
+        sta C64CIA2+CIA_PRA           ; select the VIC bank
 
 /* replaced with TC_FF on each screen */
         lda #C64_TEXT_COL             ; set the screen (text) color
@@ -138,7 +135,8 @@ setact	.(
         asl
         asl
         asl
-	ora #(($d0 & %00111000) >> 2) + ((VIDPAGE & %00111100)<< 2)
+	clc
+	adc #(($d0 & %00111000) >> 2) + ((VIDPAGE & %00111100)<< 2)
         sta C64VIC+VIC_BASE
 
 	cmp actflg

@@ -7,7 +7,7 @@ RELOC=reloc65
 
 all: $(TRG)
 
-ROMSTART=36352	# $8e00
+ROMSTART=33280	# $8200
 
 ${TRG}: 
 	${XA} -R -I../../include -I.. -I../.. \

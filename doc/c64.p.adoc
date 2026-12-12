@@ -136,19 +136,19 @@ lsh::
 			start of malloc'able free memory
 			(set as needed during build)
 	 ---
-	$8dff 		end of free memory
+	$81ff 		end of free memory
 
-	$8e00		start of boot ROM
+	$8200		start of boot ROM
 			devices
 			init
 			fsiec
 			lsh
 			lib6502 code
-	$d000		I/O area
-	$e000		screen buffer 1
-	$e400		screen buffer 2
-	$e800		colour buffer for not displayed screen
-	$ec00		kernel
+	$c400		screen buffer 1 (lib6502 jump table ends here)
+	$c800		screen buffer 2
+	$cc00		colour buffer for not displayed screen
+	$d000		I/O area (character data in RAM underneath)
+	$e000		kernel
 	$ffff		end of ROM
 ----
 
