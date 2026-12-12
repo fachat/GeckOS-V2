@@ -30,6 +30,7 @@
 /*        StreamData            */
 
 #define   ANZSTRM   12		/* number of streams */
+#define	  NGBUF_SIZE 64
 
 /*        SemaphoreData         */
 
