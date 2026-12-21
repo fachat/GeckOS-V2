@@ -1427,12 +1427,13 @@ sigrdy	.(
 sigirq	.(
 	tya
 	jsr setthread
+	; pirq pushed A, X, Y: Y is on top of the stack
+	jsr pull			; yr
+	ldy actThread
+	sta threadTab + TH_PAR+1,y
 	jsr pull			; xr
 	ldy actThread
-	sta threadTab + TH_PAR,y
-	jsr pull			; yr 
-	ldy actThread
-	sta threadTab + TH_PAR+1,y	; ac and sr still on stack
+	sta threadTab + TH_PAR,y	; ac and sr still on stack
 &sig2	lda #TS_RDY
 	sta threadTab + TH_ST,y
 	bne sig1			; always
