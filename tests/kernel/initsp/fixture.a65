@@ -1,0 +1,14 @@
+/* The csa65 initsp routine (arch/csa65/kernel/initsp.a65) on the real thread table definitions of kernel/env.a65. */
+#include "include/kdefs.i65"
+#define ANZXENV		1
+#define MAXNTASKS	4
+#define MAXNTHREADS	16
+
+	.text
+	jmp initsp		; BASE
+	.word threadTab		; BASE + 3
+
+#include "kernel/env.a65"
+
+	.text
+#include "arch/csa65/kernel/initsp.a65"

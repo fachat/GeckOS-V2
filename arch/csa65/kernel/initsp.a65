@@ -1,0 +1,68 @@
+/*
+ * Initial stack pointer of the new thread x (TH_TASK is set by the callers
+ * in kernel/tasks.a65; XR is preserved).
+ * All threads of a task share the task's stack page, so they cannot all
+ * start at $FF. The page is split into three slices, from $FF, from $9F
+ * and from $3F. A thread is in the slice its stack pointer is in, so the
+ * slice stays reserved as long as the thread lives (its state is not
+ * TS_FREE), whatever order the threads of the task end in; the new thread
+ * gets the first slice that no other thread of its task is in.
+ * Returns with carry set when all three are taken (a task has three
+ * threads at most): the thread must not be created.
+ */
+initsp	.(
+	.data
+inew	.byt 0
+itask	.byt 0
+imask	.byt 0
+	.text
+
+	stx inew
+	lda threadTab + TH_TASK,x
+	sta itask
+	lda #0
+	sta imask
+	ldx #0
+loop	cpx inew
+	beq next		; not the new thread itself
+	lda threadTab + TH_ST,x
+	beq next		; TS_FREE (see getthread): not alive
+	lda threadTab + TH_TASK,x
+	cmp itask
+	bne next		; other task
+	lda threadTab + TH_SP,x
+	ldy #1			; slice $FF (SP $A0..$FF)
+	cmp #$a0
+	bcs mark
+	ldy #2			; slice $9F (SP $40..$9F)
+	cmp #$40
+	bcs mark
+	ldy #4			; slice $3F (SP $00..$3F)
+mark	tya
+	ora imask
+	sta imask
+next	txa
+	clc
+	adc #TH_SLEN
+	tax
+	cmp #MAXNTHREADS * TH_SLEN
+	bcc loop
+
+	ldx inew
+	lda imask
+	lsr			; bit 0 into carry
+	bcc s0
+	lsr
+	bcc s1
+	lsr
+	bcc s2
+	rts			; all taken: carry is set
+s0	lda #$ff
+	.byt $2c
+s1	lda #$9f
+	.byt $2c
+s2	lda #$3f
+	sta threadTab + TH_SP,x
+	clc
+	rts
+	.)
